@@ -5,10 +5,10 @@
  *   thời gian check-in/check-out khách và dữ liệu mẫu điểm hòa vốn.
  */
 
-const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwP5usQEFc6bycBpmDTIuplTocx5Jnf31IMOW-aZPbVgMUS9tZjbc4Wbo7BvCXvhVTO/exec';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxlruCV7pSkZte8dQ_MoYAZyCbBH2vhk2wv__Ky9A7BUSIVyMVG3Sca45laiWBRMO_c/exec';
 
 const STORAGE_KEYS = {
-  GAS_URL: 'bmc_pos_gas_url_v1',
+  GAS_URL: 'bmc_pos_gas_url_v2',
   DEMO_DB: 'bmc_pos_demo_db_v2',
   THEME: 'bmc_pos_theme_v1',
   SESSION: 'bmc_pos_session_v1',
