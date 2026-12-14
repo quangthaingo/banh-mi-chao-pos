@@ -305,10 +305,158 @@ async function performStaffCheckout(type = 'manual') {
   }
 }
 
+const DEFAULT_CHECKLIST = {
+  subtitle: 'Ốp La Chảo 27 · Vị trí: Nhân viên phục vụ (06:00 – 10:40)',
+  groups: [
+    {
+      title: '1. Trước giờ bán – Chuẩn bị',
+      items: [
+        'Lau sạch toàn bộ mặt bàn bằng cồn, đảm bảo vệ sinh trước khi đón khách.',
+        'Kiểm tra đầy đủ bộ gia vị (tương, nước tương, tương ớt…) và nước uống trên từng bàn.',
+        'Kiểm tra bàn ghế, đảm bảo sạch sẽ, ngay ngắn và đúng vị trí.'
+      ],
+      warning: ''
+    },
+    {
+      title: '2. Trong giờ bán – Phục vụ khách hàng',
+      items: [
+        'Chủ động quan sát và chào đón khách ngay khi khách đến quán.',
+        'Hướng dẫn khách vị trí đậu xe và sắp xếp chỗ ngồi phù hợp.',
+        'Tiếp nhận order chính xác trên ứng dụng (chọn đúng bàn, món và độ chín trứng) để bộ phận bếp xử lý ngay.',
+        'Kiểm tra bộ gia vị trên bàn trước khi phục vụ món.',
+        'Chuẩn bị rau và bánh mì đúng định lượng, theo tiêu chuẩn đã được đào tạo.',
+        'Kiểm tra món ăn trước khi mang ra: đúng món, đúng số lượng, hình thức trình bày và chất lượng.',
+        'Phục vụ món đúng bàn, đảm bảo thái độ lịch sự và nhanh chóng.'
+      ],
+      warning: 'Lưu ý: Nhân viên phải luôn trong tầm quan sát khách ra vào. Nghiêm cấm lơ là việc riêng để khách vào quán mà không được đón tiếp. Vi phạm phải chịu trách nhiệm.'
+    },
+    {
+      title: '3. Sau khi khách dùng bữa – Thanh toán',
+      items: [
+        'Đối chiếu món khách đã sử dụng với order trước khi tiến hành thanh toán.',
+        'Kiểm tra chính xác tổng số tiền cần thu.',
+        'Cảm ơn khách sau khi hoàn tất thanh toán.',
+        'Nhanh chóng lau dọn bàn để tiếp tục đón khách hàng tiếp theo.'
+      ],
+      warning: 'Lưu ý: Đối với thanh toán chuyển khoản bắt buộc kiểm tra giao dịch thành công và xác nhận đúng số tiền trên hóa đơn. Không tự ý nhận khoản chuyển dư hoặc xử lý tiền thừa khi chưa có xác nhận.'
+    },
+    {
+      title: '4. Kết thúc ca bán – Vệ sinh và kiểm kê',
+      items: [
+        '10:15 bắt đầu thu dọn từ từ các vật dụng không còn sử dụng, không ảnh hưởng đến việc phục vụ khách còn lại.',
+        'Vệ sinh và sắp xếp các khu vực đã ngừng sử dụng.',
+        'Kiểm đếm lại toàn bộ số lượng chảo, đối chiếu với số lượng bàn giao đầu ca (10:40 hoàn tất đóng ca).',
+        'Vệ sinh toàn bộ khu vực phục vụ.',
+        'Sắp xếp bàn ghế, dụng cụ và vật dụng về đúng vị trí.',
+        'Kiểm tra tổng thể, đảm bảo quán sạch sẽ, gọn gàng trước khi kết thúc ca.'
+      ],
+      warning: ''
+    }
+  ]
+};
+
+function getChecklistConfig() {
+  try {
+    if (state.config && state.config.checklist_json) {
+      const parsed = JSON.parse(state.config.checklist_json);
+      if (parsed && Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_CHECKLIST));
+}
+
+function getChecklistTicksKey() {
+  return `bmc_pos_checklist_ticks_${getTodayStr(0)}`;
+}
+
+function loadChecklistTicks() {
+  try {
+    const raw = localStorage.getItem(getChecklistTicksKey());
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function saveChecklistTicks(tickSet) {
+  localStorage.setItem(getChecklistTicksKey(), JSON.stringify(Array.from(tickSet)));
+}
+
+function renderChecklistModalBody() {
+  const cfg = getChecklistConfig();
+  const ticks = loadChecklistTicks();
+
+  const subEl = document.getElementById('checklistModalSubtitle');
+  if (subEl) subEl.textContent = cfg.subtitle || DEFAULT_CHECKLIST.subtitle;
+
+  let totalItems = 0;
+  let checkedItems = 0;
+
+  const groupsHtml = (cfg.groups || [])
+    .map((grp, gIdx) => {
+      const itemsHtml = (grp.items || [])
+        .map((txt, iIdx) => {
+          const key = `${gIdx}::${iIdx}`;
+          const isChecked = ticks.has(key);
+          totalItems += 1;
+          if (isChecked) checkedItems += 1;
+          return `
+            <li>
+              <button type="button" class="checklist-item-btn ${isChecked ? 'checked' : ''}" data-toggle-check="${key}" aria-pressed="${isChecked}">
+                <span class="checklist-checkbox">${isChecked ? '✓' : ''}</span>
+                <span class="checklist-item-text">${escapeHtml(txt)}</span>
+              </button>
+            </li>
+          `;
+        })
+        .join('');
+
+      return `
+        <section class="checklist-section">
+          <h4 class="checklist-section-title">${escapeHtml(grp.title)}</h4>
+          <ul class="checklist-ul">${itemsHtml}</ul>
+          ${grp.warning ? `<div class="checklist-warning">${escapeHtml(grp.warning)}</div>` : ''}
+        </section>
+      `;
+    })
+    .join('');
+
+  const principlesHtml = `
+    <section class="checklist-section">
+      <h4 class="checklist-section-title">04 Nguyên tắc luôn luôn của Ốp La Chảo 27</h4>
+      <div class="principles-grid">
+        <div class="principle-item"><strong>1. LUÔN LUÔN THẤU HIỂU</strong>Đặt mình vào vị trí khách hàng để suy nghĩ và hành động.</div>
+        <div class="principle-item"><strong>2. LUÔN LUÔN BIẾT ƠN</strong>Luôn cảm ơn khi được khách hàng ủng hộ, luôn xin lỗi khi phục vụ chưa tốt.</div>
+        <div class="principle-item"><strong>3. LUÔN LUÔN TẬN TÂM</strong>Giữ thái độ vui vẻ, nhiệt tình và chủ động trong mọi tình huống.</div>
+        <div class="principle-item"><strong>4. LUÔN LUÔN CHUẨN XÁC</strong>Phục vụ <strong>nhanh chóng</strong>, thao tác chính xác, không để khách hàng phải chờ đợi vì sự chậm trễ của mình.</div>
+      </div>
+      <p style="margin-top:6px;font-size:0.8rem;font-style:italic;color:var(--text-secondary);">
+        <strong>Yêu cầu:</strong> Nhân viên phải hoàn thành đầy đủ checklist và chịu trách nhiệm đối với các hạng mục được phân công.
+      </p>
+    </section>
+    <div class="checklist-signoff">
+      <div>Cà Mau · Người làm quy tắc · Chủ quán</div>
+      <div style="font-weight:800;color:var(--text-primary);margin-top:2px;">HUỲNH TRUNG NGHĨA</div>
+    </div>
+  `;
+
+  document.getElementById('checklistScrollBody').innerHTML = groupsHtml + principlesHtml;
+
+  const countText = document.getElementById('checklistCheckedCountText');
+  if (countText) {
+    countText.textContent = `Đã tick hoàn thành: ${checkedItems} / ${totalItems} đầu việc`;
+  }
+
+  return { totalItems, checkedItems };
+}
+
 function openChecklistModal(mandatory = false) {
   state.checklistMandatory = mandatory;
   state.checklistScrolledToEnd = !mandatory;
   document.getElementById('btnCloseChecklistHeader').style.display = mandatory ? 'none' : 'inline-flex';
+  renderChecklistModalBody();
   const scrollBody = document.getElementById('checklistScrollBody');
   scrollBody.scrollTop = 0;
   updateChecklistScrollState();
@@ -322,23 +470,46 @@ function updateChecklistScrollState() {
   const pctEl = document.getElementById('checklistProgressPct');
   const labelEl = document.getElementById('checklistProgressLabel');
 
-  const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-  const pct = Math.round(Math.min(1, Math.max(0, el.scrollTop / maxScroll)) * 100);
-  if (pct >= 96 || el.scrollHeight <= el.clientHeight + 8) state.checklistScrolledToEnd = true;
+  const cfg = getChecklistConfig();
+  const ticks = loadChecklistTicks();
+  let totalItems = 0;
+  let checkedItems = 0;
+  (cfg.groups || []).forEach((g, gi) => {
+    (g.items || []).forEach((_, ii) => {
+      totalItems += 1;
+      if (ticks.has(`${gi}::${ii}`)) checkedItems += 1;
+    });
+  });
 
-  const displayPct = state.checklistScrolledToEnd ? 100 : pct;
-  bar.style.width = `${displayPct}%`;
-  bar.classList.toggle('reached', state.checklistScrolledToEnd);
-  pctEl.textContent = `${displayPct}%`;
+  if (state.checklistMandatory) {
+    const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+    const pct = Math.round(Math.min(1, Math.max(0, el.scrollTop / maxScroll)) * 100);
+    if (pct >= 96 || el.scrollHeight <= el.clientHeight + 8) state.checklistScrolledToEnd = true;
 
-  if (state.checklistScrolledToEnd) {
-    labelEl.textContent = 'Bạn đã đọc hết quy trình vận hành ca bán';
-    btn.disabled = false;
-    btn.textContent = state.checklistMandatory ? '✓ Đã rõ — Bắt đầu ca bán' : '✓ Đã rõ';
+    const displayPct = state.checklistScrolledToEnd ? 100 : pct;
+    bar.style.width = `${displayPct}%`;
+    bar.classList.toggle('reached', state.checklistScrolledToEnd);
+    pctEl.textContent = `${displayPct}%`;
+
+    if (state.checklistScrolledToEnd) {
+      labelEl.textContent = 'Bạn đã đọc hết quy trình (có thể tick các việc đã làm)';
+      btn.disabled = false;
+      btn.textContent = '✓ Đã rõ — Bắt đầu ca bán';
+    } else {
+      labelEl.textContent = 'Vui lòng kéo từ trên xuống đọc hết quy trình';
+      btn.disabled = true;
+      btn.textContent = `Kéo xuống cuối để đọc hết (${displayPct}%)`;
+    }
   } else {
-    labelEl.textContent = 'Vui lòng kéo từ trên xuống đọc hết quy trình';
-    btn.disabled = true;
-    btn.textContent = `Kéo xuống cuối để đọc hết (${displayPct}%)`;
+    const checkPct = totalItems > 0 ? Math.round((checkedItems / totalItems) * 100) : 0;
+    bar.style.width = `${checkPct}%`;
+    bar.classList.toggle('reached', checkPct === 100 && totalItems > 0);
+    pctEl.textContent = `${checkPct}%`;
+    labelEl.textContent = checkPct === 100 && totalItems > 0
+      ? 'Tuyệt vời! Bạn đã hoàn thành toàn bộ checklist ca bán'
+      : 'Chạm từng ô vuông để đánh dấu việc đã thực hiện';
+    btn.disabled = false;
+    btn.textContent = `✓ Đã rõ (${checkedItems}/${totalItems} việc)`;
   }
 }
 
@@ -1724,6 +1895,55 @@ function renderSettings() {
     `
     )
     .join('');
+
+  renderChecklistEditor();
+}
+
+function renderChecklistEditor(overrideCfg = null) {
+  const cfg = overrideCfg || getChecklistConfig();
+  const subInput = document.getElementById('cfgChecklistSubtitle');
+  const listEl = document.getElementById('cfgChecklistEditorList');
+  if (!subInput || !listEl) return;
+
+  subInput.value = cfg.subtitle || DEFAULT_CHECKLIST.subtitle;
+  listEl.innerHTML = (cfg.groups || [])
+    .map(
+      (g, idx) => `
+      <div class="checklist-editor-group" data-cl-group="${idx}">
+        <div class="checklist-editor-head">
+          <input type="text" class="input" data-cl-title value="${escapeHtml(g.title)}" placeholder="Tên nhóm công việc (VD: 1. Trước giờ bán)" />
+          <button type="button" class="btn btn-danger-soft btn-sm" data-del-cl-group="${idx}" title="Xóa nhóm này">Xóa</button>
+        </div>
+        <div class="field">
+          <label class="field-label">Các đầu việc (mỗi dòng là 1 ô checkbox cho nhân viên tick)</label>
+          <textarea class="input" rows="4" data-cl-items style="min-height:92px;line-height:1.5;">${escapeHtml((g.items || []).join('\n'))}</textarea>
+        </div>
+        <div class="field">
+          <label class="field-label">Ghi chú / Lưu ý nổi bật (để trống nếu không cần)</label>
+          <input type="text" class="input" data-cl-warning value="${escapeHtml(g.warning || '')}" placeholder="Lưu ý quan trọng cho nhóm này..." />
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+function readChecklistEditorData() {
+  const subtitle = (document.getElementById('cfgChecklistSubtitle')?.value || '').trim() || DEFAULT_CHECKLIST.subtitle;
+  const groupEls = Array.from(document.querySelectorAll('#cfgChecklistEditorList [data-cl-group]'));
+  const groups = groupEls
+    .map((el, idx) => {
+      const title = (el.querySelector('[data-cl-title]')?.value || '').trim() || `Nhóm ${idx + 1}`;
+      const rawItems = el.querySelector('[data-cl-items]')?.value || '';
+      const items = rawItems
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const warning = (el.querySelector('[data-cl-warning]')?.value || '').trim();
+      return { title, items, warning };
+    })
+    .filter((g) => g.items.length > 0 || g.title);
+  return { subtitle, groups };
 }
 
 function renderQrPreviewBox(src) {
@@ -2197,6 +2417,87 @@ function bindEvents() {
     } catch (err) {
       showToast(`Lỗi lưu cài đặt: ${err.message}`);
     }
+  });
+
+  // Staff checklist interactive ticking & clear ticks
+  document.getElementById('checklistScrollBody').addEventListener('click', (e) => {
+    const itemBtn = e.target.closest('[data-toggle-check]');
+    if (!itemBtn) return;
+    const key = itemBtn.dataset.toggleCheck;
+    const ticks = loadChecklistTicks();
+    if (ticks.has(key)) ticks.delete(key);
+    else ticks.add(key);
+    saveChecklistTicks(ticks);
+
+    // Giữ nguyên vị trí cuộn khi cập nhật ô đã tick
+    const scrollBox = document.getElementById('checklistScrollBody');
+    const savedScrollTop = scrollBox.scrollTop;
+    renderChecklistModalBody();
+    scrollBox.scrollTop = savedScrollTop;
+    updateChecklistScrollState();
+  });
+
+  document.getElementById('btnClearChecklistTicks').addEventListener('click', () => {
+    saveChecklistTicks(new Set());
+    const scrollBox = document.getElementById('checklistScrollBody');
+    const savedScrollTop = scrollBox.scrollTop;
+    renderChecklistModalBody();
+    scrollBox.scrollTop = savedScrollTop;
+    updateChecklistScrollState();
+    showToast('Đã bỏ tick toàn bộ đầu việc hôm nay');
+  });
+
+  // Admin Checklist Editor actions
+  document.getElementById('btnAddChecklistGroup').addEventListener('click', () => {
+    const cur = readChecklistEditorData();
+    cur.groups.push({
+      title: `${cur.groups.length + 1}. Nhóm công việc mới`,
+      items: ['Nhập đầu việc mới tại đây...'],
+      warning: ''
+    });
+    renderChecklistEditor(cur);
+  });
+
+  document.getElementById('cfgChecklistEditorList').addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-del-cl-group]');
+    if (!delBtn) return;
+    const idx = Number(delBtn.dataset.delClGroup);
+    const cur = readChecklistEditorData();
+    if (cur.groups.length <= 1) {
+      showToast('Cần giữ lại ít nhất 1 nhóm công việc');
+      return;
+    }
+    cur.groups.splice(idx, 1);
+    renderChecklistEditor(cur);
+  });
+
+  document.getElementById('btnResetChecklistDefault').addEventListener('click', () => {
+    renderChecklistEditor(JSON.parse(JSON.stringify(DEFAULT_CHECKLIST)));
+    showToast('Đã nạp lại mẫu gốc — bấm "Lưu nội dung Checklist" để áp dụng');
+  });
+
+  document.getElementById('btnSaveChecklistConfig').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const data = readChecklistEditorData();
+    if (!data.groups.length || !data.groups.some((g) => g.items.length > 0)) {
+      showToast('Vui lòng nhập ít nhất 1 đầu việc cho Checklist');
+      return;
+    }
+    btn.classList.add('is-loading');
+    try {
+      await api.updateConfig({ checklist_json: JSON.stringify(data) });
+      await loadData(true);
+      renderSettings();
+      showToast('Đã lưu nội dung Checklist mới!');
+    } catch (err) {
+      showToast(`Lỗi lưu Checklist: ${err.message}`);
+    } finally {
+      btn.classList.remove('is-loading');
+    }
+  });
+
+  document.getElementById('btnPreviewChecklist').addEventListener('click', () => {
+    openChecklistModal(false);
   });
 }
 

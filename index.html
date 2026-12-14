@@ -618,6 +618,32 @@
               </div>
               <button type="button" class="btn btn-secondary btn-full" id="btnSavePins">Lưu giờ ca &amp; Mã PIN</button>
             </div>
+
+            <!-- 5. Quản lý nội dung Checklist ca bán -->
+            <div class="card card-padded" style="grid-column:1 / -1;display:flex;flex-direction:column;gap:12px;">
+              <div class="section-header" style="margin-bottom:0;flex-wrap:wrap;">
+                <div>
+                  <h3 class="section-title">5. Điều chỉnh nội dung Checklist ca bán</h3>
+                  <span class="section-caption">Thêm, sửa, xóa từng mục việc để nhân viên tích chọn trong ca (mỗi dòng = 1 đầu việc).</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-soft btn-sm" id="btnAddChecklistGroup">+ Thêm nhóm mục</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnResetChecklistDefault">Khôi phục mặc định</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="cfgChecklistSubtitle">Dòng tiêu đề phụ Checklist</label>
+                <input type="text" id="cfgChecklistSubtitle" class="input" placeholder="Ốp La Chảo 27 · Vị trí: Nhân viên phục vụ (06:00 – 10:40)" />
+              </div>
+
+              <div id="cfgChecklistEditorList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btnSaveChecklistConfig" style="flex:1;min-width:180px;">Lưu nội dung Checklist</button>
+                <button type="button" class="btn btn-secondary" id="btnPreviewChecklist">Xem trước Checklist</button>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -703,14 +729,14 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CHECKLIST QUY TRÌNH VẬN HÀNH CA BÁN ==================== -->
+  <!-- ==================== MODAL: CHECKLIST QUY TRÌNH VẬN HÀNH CA BÁN (NHÂN VIÊN TICK ĐƯỢC) ==================== -->
   <div class="modal-backdrop" id="checklistModal">
     <div class="modal-sheet" style="max-width:580px;">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <div>
           <h3 class="sheet-title">CHECKLIST QUY TRÌNH VẬN HÀNH CA BÁN</h3>
-          <span class="section-caption">Ốp La Chảo 27 · Vị trí: Nhân viên phục vụ (06:00 – 10:40)</span>
+          <span class="section-caption" id="checklistModalSubtitle">Ốp La Chảo 27 · Vị trí: Nhân viên phục vụ (06:00 – 10:40)</span>
         </div>
         <button type="button" class="icon-btn" id="btnCloseChecklistHeader" style="display:none;" data-close-modal="checklistModal" aria-label="Đóng">✕</button>
       </div>
@@ -723,89 +749,13 @@
         <div class="meter-track" style="height:8px;">
           <div class="meter-fill" id="checklistProgressBar" style="width:0%"></div>
         </div>
-      </div>
-
-      <div class="checklist-scroll-body" id="checklistScrollBody">
-        <section class="checklist-section">
-          <h4 class="checklist-section-title">1. Trước giờ bán – Chuẩn bị</h4>
-          <ul class="checklist-ul">
-            <li><span class="checklist-box-bullet"></span><span>Lau sạch toàn bộ mặt bàn bằng cồn, đảm bảo vệ sinh trước khi đón khách.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Kiểm tra đầy đủ bộ gia vị (tương, nước tương, tương ớt…) và nước uống trên từng bàn.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Kiểm tra bàn ghế, đảm bảo sạch sẽ, ngay ngắn và đúng vị trí.</span></li>
-          </ul>
-        </section>
-
-        <section class="checklist-section">
-          <h4 class="checklist-section-title">2. Trong giờ bán – Phục vụ khách hàng</h4>
-          <ul class="checklist-ul">
-            <li><span class="checklist-box-bullet"></span><span>Chủ động quan sát và chào đón khách ngay khi khách đến quán.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Hướng dẫn khách vị trí đậu xe và sắp xếp chỗ ngồi phù hợp.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Tiếp nhận order chính xác trên ứng dụng (chọn đúng bàn, món và độ chín trứng) để bộ phận bếp xử lý ngay.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Kiểm tra bộ gia vị trên bàn trước khi phục vụ món.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Chuẩn bị rau và bánh mì đúng định lượng, theo tiêu chuẩn đã được đào tạo.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Kiểm tra món ăn trước khi mang ra: đúng món, đúng số lượng, hình thức trình bày và chất lượng.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Phục vụ món đúng bàn, đảm bảo thái độ <strong>lịch sự</strong> và <strong>nhanh chóng</strong>.</span></li>
-          </ul>
-          <div class="checklist-warning">
-            Lưu ý: Nhân viên phải luôn trong tầm quan sát khách ra vào. Nghiêm cấm lơ là việc riêng để khách vào quán mà không được đón tiếp. Vi phạm phải chịu trách nhiệm.
-          </div>
-        </section>
-
-        <section class="checklist-section">
-          <h4 class="checklist-section-title">3. Sau khi khách dùng bữa – Thanh toán</h4>
-          <ul class="checklist-ul">
-            <li><span class="checklist-box-bullet"></span><span>Đối chiếu món khách đã sử dụng với order trước khi tiến hành thanh toán.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Kiểm tra chính xác tổng số tiền cần thu.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Cảm ơn khách sau khi hoàn tất thanh toán.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Nhanh chóng lau dọn bàn để tiếp tục đón khách hàng tiếp theo.</span></li>
-          </ul>
-          <div class="checklist-warning">
-            Lưu ý: Đối với thanh toán chuyển khoản bắt buộc kiểm tra giao dịch thành công và xác nhận đúng số tiền trên hóa đơn. Không tự ý nhận khoản chuyển dư hoặc xử lý tiền thừa khi chưa có xác nhận.
-          </div>
-        </section>
-
-        <section class="checklist-section">
-          <h4 class="checklist-section-title">4. Kết thúc ca bán – Vệ sinh và kiểm kê</h4>
-          <ul class="checklist-ul">
-            <li><span class="checklist-box-bullet"></span><span>10:15 bắt đầu thu dọn từ từ các vật dụng không còn sử dụng, không ảnh hưởng đến việc phục vụ khách còn lại.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Vệ sinh và sắp xếp các khu vực đã ngừng sử dụng.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Kiểm đếm lại toàn bộ số lượng chảo, đối chiếu với số lượng bàn giao đầu ca. <strong>(10:40 hoàn tất đóng ca)</strong></span></li>
-            <li><span class="checklist-box-bullet"></span><span>Vệ sinh toàn bộ khu vực phục vụ.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Sắp xếp bàn ghế, dụng cụ và vật dụng về đúng vị trí.</span></li>
-            <li><span class="checklist-box-bullet"></span><span>Kiểm tra tổng thể, đảm bảo quán sạch sẽ, gọn gàng trước khi kết thúc ca.</span></li>
-          </ul>
-        </section>
-
-        <section class="checklist-section">
-          <h4 class="checklist-section-title">04 Nguyên tắc luôn luôn của Ốp La Chảo 27</h4>
-          <div class="principles-grid">
-            <div class="principle-item">
-              <strong>1. LUÔN LUÔN THẤU HIỂU</strong>
-              Đặt mình vào vị trí khách hàng để suy nghĩ và hành động.
-            </div>
-            <div class="principle-item">
-              <strong>2. LUÔN LUÔN BIẾT ƠN</strong>
-              Luôn cảm ơn khi được khách hàng ủng hộ, luôn xin lỗi khi phục vụ chưa tốt.
-            </div>
-            <div class="principle-item">
-              <strong>3. LUÔN LUÔN TẬN TÂM</strong>
-              Giữ thái độ vui vẻ, nhiệt tình và chủ động trong mọi tình huống.
-            </div>
-            <div class="principle-item">
-              <strong>4. LUÔN LUÔN CHUẨN XÁC</strong>
-              Phục vụ <strong>nhanh chóng</strong>, thao tác chính xác, không để khách hàng phải chờ đợi vì sự chậm trễ của mình.
-            </div>
-          </div>
-          <p style="margin-top:6px;font-size:0.8rem;font-style:italic;color:var(--text-secondary);">
-            <strong>Yêu cầu:</strong> Nhân viên phải hoàn thành đầy đủ checklist và chịu trách nhiệm đối với các hạng mục được phân công.
-          </p>
-        </section>
-
-        <div class="checklist-signoff">
-          <div>Cà Mau · Người làm quy tắc · Chủ quán</div>
-          <div style="font-weight:800;color:var(--text-primary);margin-top:2px;">HUỲNH TRUNG NGHĨA</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.72rem;color:var(--text-tertiary);">
+          <span id="checklistCheckedCountText">Đã tick hoàn thành: 0 / 0 đầu việc</span>
+          <button type="button" id="btnClearChecklistTicks" style="color:var(--accent);font-weight:700;font-size:0.72rem;">Bỏ tick tất cả</button>
         </div>
       </div>
+
+      <div class="checklist-scroll-body" id="checklistScrollBody"></div>
 
       <div class="sheet-footer">
         <button type="button" class="btn btn-primary btn-full" id="btnAckChecklist" disabled>
