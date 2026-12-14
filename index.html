@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#D9531E" />
+  <meta name="theme-color" content="#4263ec" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="description" content="Ứng dụng quản lý bán hàng Ốp La Chảo 27 — Sơ đồ bàn, Order nhanh, Check-in/Check-out, Điểm hòa vốn & đồng bộ Google Sheets." />
+  <meta name="description" content="Ứng dụng quản lý bán hàng Ốp La Chảo 27 — Sơ đồ bàn, Order nhanh, Check-in/Check-out, AI tính hòa vốn & đồng bộ Google Sheets." />
   <title>Ốp La Chảo 27 — Quản lý bán hàng POS</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
@@ -16,563 +16,661 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body class="role-user">
-  <div class="app-shell">
-    <!-- ==================== TOP BAR ==================== -->
-    <header class="topbar">
-      <div class="brand">
-        <img src="assets/icon.svg" alt="Logo" class="brand-mark" />
-        <div class="brand-text">
-          <h1 class="brand-title" id="headerShopName">Ốp La Chảo 27</h1>
-          <div class="brand-sub">
-            <span class="sync-dot demo" id="syncDot"></span>
-            <span id="syncStatusText">Chế độ Demo (Lưu trên máy)</span>
-          </div>
+  <div class="app-layout">
+    <!-- ==================== LEFT SIDEBAR (TABLET/DESKTOP + MOBILE DRAWER) ==================== -->
+    <aside class="sidebar" aria-label="Điều hướng ứng dụng">
+      <div class="sidebar-brand">
+        <div class="brand-mark-3d" aria-hidden="true"><span></span><span></span></div>
+        <div>
+          <div class="brand-name" id="sidebarShopName">Ốp La Chảo 27</div>
+          <div class="brand-sub-tag">CHAO 27 POS</div>
         </div>
       </div>
 
-      <!-- Tablet / Desktop Navigation -->
-      <nav class="topbar-nav-tablet" aria-label="Điều hướng chính">
-        <button class="tablet-tab active" data-view="tables" id="tabTablesTablet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <div class="side-label">Không gian bán hàng</div>
+      <nav class="side-nav" aria-label="Menu chính">
+        <button type="button" class="side-nav-btn active" data-view="tables" id="sideTables">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           <span>Sơ đồ bàn</span>
-          <span class="segmented-count" id="tabletOccupiedTablesCount">0</span>
+          <span class="nav-count" id="sideOccupiedCount">0</span>
         </button>
-        <button class="tablet-tab" data-view="order" id="tabOrderTablet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          <span>Order</span>
+        <button type="button" class="side-nav-btn" data-view="order" id="sideOrder">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Nhận Order</span>
         </button>
-        <button class="tablet-tab" data-view="bills" id="tabBillsTablet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h8"/></svg>
-          <span>Bill</span>
-          <span class="segmented-count" id="tabletActiveBillsCount">0</span>
+        <button type="button" class="side-nav-btn" data-view="bills" id="sideBills">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h8"/></svg>
+          <span>Tình trạng Bill</span>
+          <span class="nav-count" id="sideActiveBillsCount">0</span>
         </button>
-        <button class="tablet-tab admin-only" data-view="market" id="tabMarketTablet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          <span>Đi chợ</span>
+        <button type="button" class="side-nav-btn admin-only" data-view="market" id="sideMarket">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Sổ Đi Chợ</span>
         </button>
-        <button class="tablet-tab admin-only" data-view="analytics" id="tabAnalyticsTablet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <span>Thống kê</span>
+        <button type="button" class="side-nav-btn admin-only" data-view="analytics" id="sideAnalytics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Hòa vốn &amp; Thống kê</span>
         </button>
-        <button class="tablet-tab admin-only" data-view="settings" id="tabSettingsTablet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <button type="button" class="side-nav-btn admin-only" data-view="settings" id="sideSettings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
           <span>Cài đặt</span>
         </button>
       </nav>
 
-      <div class="topbar-actions">
-        <button class="icon-btn" id="btnOpenChecklist" title="Xem Checklist quy trình ca bán" aria-label="Xem Checklist">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        </button>
-        <button class="shift-status-chip" id="btnStaffCheckout" style="display:none;" title="Checkout kết thúc ca bán">
-          <span id="shiftClockBadge">Ca</span>
-          <span>Ra ca</span>
-        </button>
-        <button class="icon-btn" id="btnRefresh" title="Đồng bộ dữ liệu" aria-label="Đồng bộ dữ liệu">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-        </button>
-        <button class="icon-btn" id="btnThemeToggle" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
-          <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-          <svg id="themeIconMoon" style="display:none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-        <button class="role-pill-btn" id="btnRoleSwitch" title="Chuyển vai trò Nhân viên / Quản lý">
-          <span class="role-badge-dot"></span>
-          <span id="roleLabel">Nhân viên</span>
-        </button>
+      <div class="side-label">Bàn đang phục vụ</div>
+      <nav class="side-nav" id="sideOccupiedList" aria-label="Bàn đang có khách"></nav>
+
+      <div class="side-spacer"></div>
+
+      <div class="side-note" id="sideNoteCard">
+        <strong id="sideNoteTitle">Vận hành gọn gàng</strong>
+        <p id="sideNoteCopy">Chọn bàn, lên món và theo dõi doanh thu trực tiếp từ Google Sheets.</p>
       </div>
-    </header>
 
-    <!-- ==================== MAIN CONTENT ==================== -->
-    <main class="main-content">
+      <button type="button" class="sidebar-workspace" id="btnSidebarRole">
+        <div class="workspace-avatar" id="sidebarAvatar">NV</div>
+        <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="sidebarRoleText">Nhân viên ca sáng</div>
+        <span class="ws-tag">Đổi</span>
+      </button>
+    </aside>
 
-      <!-- ============ VIEW 0: SƠ ĐỒ BÀN ============ -->
-      <section class="view-section active" id="view-tables">
-        <div class="card table-legend-bar">
-          <div>
-            <h2 class="section-title">Sơ đồ bàn — Ốp La Chảo 27</h2>
-            <span class="section-caption">Chạm bàn trống để Order mới · Chạm bàn đang có khách để gọi thêm hoặc tính tiền</span>
+    <button type="button" class="nav-shade" id="navShade" aria-label="Đóng menu"></button>
+
+    <!-- ==================== MAIN SHELL ==================== -->
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+
+          <div class="topbar-mobile-brand">
+            <span class="topbar-mobile-title" id="headerShopName">Ốp La Chảo 27</span>
+            <span class="sync-inline">
+              <span class="sync-dot demo" id="syncDot"></span>
+              <span id="syncStatusText">Chế độ Demo</span>
+            </span>
           </div>
-          <div class="legend-items">
-            <span><span class="legend-dot free"></span>Trống (<strong id="cntTablesFree">0</strong>)</span>
-            <span><span class="legend-dot occupied"></span>Đang có khách (<strong id="cntTablesOccupied">0</strong>)</span>
+
+          <div class="breadcrumb">
+            <span id="crumbShop">Ốp La Chảo 27</span>
+            <span>/</span>
+            <strong id="crumbCurrent">Sơ đồ bàn</strong>
+            <span class="sync-inline" style="margin-left:8px;">
+              <span class="sync-dot demo" id="syncDotDesktop"></span>
+              <span id="syncStatusDesktop">Chế độ Demo</span>
+            </span>
           </div>
         </div>
 
-        <div class="floor-plan-wrap">
-          <!-- Dãy sát tường: Bàn Inox 1–5 -->
-          <div class="card floor-zone">
-            <div class="floor-zone-head">
-              <span class="floor-zone-title">Dãy sát tường (Bàn Inox)</span>
-              <span class="section-caption">Bàn 1 – Bàn 5</span>
-            </div>
-            <div class="table-grid" id="floorZoneWall"></div>
-          </div>
-
-          <!-- Dãy ngoài trời: Bàn 6–10 -->
-          <div class="card floor-zone">
-            <div class="floor-zone-head">
-              <span class="floor-zone-title">Dãy ngoài trời (Sát lề đường)</span>
-              <span class="section-caption">Bàn 6 – Bàn 10</span>
-            </div>
-            <div class="table-grid" id="floorZoneStreet"></div>
-          </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="btnOpenChecklist" title="Xem Checklist quy trình ca bán" aria-label="Xem Checklist">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </button>
+          <button type="button" class="shift-status-chip" id="btnStaffCheckout" style="display:none;" title="Checkout kết thúc ca bán">
+            <span id="shiftClockBadge">Ca</span>
+            <span>Ra ca</span>
+          </button>
+          <button type="button" class="icon-btn" id="btnRefresh" title="Đồng bộ dữ liệu" aria-label="Đồng bộ dữ liệu">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btnThemeToggle" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+            <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg id="themeIconMoon" style="display:none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button type="button" class="role-pill-btn" id="btnRoleSwitch" title="Chuyển vai trò Nhân viên / Quản lý">
+            <span class="role-badge-dot"></span>
+            <span id="roleLabel">Nhân viên</span>
+          </button>
         </div>
+      </header>
 
-        <!-- Khu vực khách mang về -->
-        <div class="card takeaway-strip" style="margin-top:14px;">
-          <div>
-            <div style="font-weight:800;font-size:0.95rem;">Khách mua mang về</div>
-            <div class="section-caption" id="takeawayActiveSummary">Đặt đơn mang về không chiếm bàn trên sơ đồ</div>
-          </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnQuickTakeaway">+ Tạo đơn Mang về</button>
-        </div>
-      </section>
+      <!-- ==================== MAIN CONTENT ==================== -->
+      <main class="main-content">
 
-      <!-- ============ VIEW 1: NHẬN ORDER ============ -->
-      <section class="view-section" id="view-order">
-        <div class="pos-layout">
-          <div class="pos-menu-col">
-            <!-- Bàn / Khách hàng chọn nhanh -->
-            <div class="card order-meta-bar">
-              <div class="order-meta-top">
-                <span class="section-title">Chọn bàn / Khách đặt</span>
-                <button type="button" class="btn btn-soft btn-sm" data-view="tables">Xem sơ đồ bàn</button>
-              </div>
-              <div class="chip-scroll" id="tableQuickChips"></div>
-              <div id="activeTableBanner" style="display:none;"></div>
-              <input type="text" class="input" id="orderTableInput" placeholder="Tên khách mang về (tùy chọn)..." style="display:none;" />
-            </div>
-
-            <!-- Menu Món Chính (5 Chảo chuẩn Ốp La Chảo 27) -->
-            <div class="section-header">
-              <h2 class="section-title">Menu Ốp La Chảo 27</h2>
-              <span class="section-caption">Chọn độ chín trứng (Chín kỹ / Ốp la)</span>
-            </div>
-            <div class="menu-grid" id="mainMenuGrid"></div>
-
-            <!-- Thêm Topping (Bánh mì, Xíu mại) -->
-            <div class="section-header">
-              <h2 class="section-title">Gọi thêm</h2>
-              <span class="section-caption">Bánh mì &amp; Xíu mại</span>
-            </div>
-            <div class="addon-grid" id="addonMenuGrid"></div>
-
-            <!-- Ghi chú nhanh -->
-            <div class="card card-padded">
-              <div class="section-header" style="margin-bottom:8px;">
-                <h2 class="section-title">Ghi chú đơn hàng</h2>
-                <button class="btn-sm" id="btnClearNote" style="color:var(--text-tertiary);font-weight:600;">Xóa</button>
-              </div>
-              <div class="chip-row" style="margin-bottom:10px;" id="quickNoteChips">
-                <button class="chip" data-note="Không hành">Không hành</button>
-                <button class="chip" data-note="Ít pate">Ít pate</button>
-                <button class="chip" data-note="Thêm tương ớt">Thêm tương ớt</button>
-                <button class="chip" data-note="Để bánh mì riêng">Để bánh mì riêng</button>
-                <button class="chip" data-note="Không salad">Không salad</button>
-              </div>
-              <input type="text" class="input" id="orderNoteInput" placeholder="Ghi chú thêm cho bếp..." />
-            </div>
-          </div>
-
-          <!-- Tablet Persistent Cart Sidebar -->
-          <aside class="cart-panel-desktop">
-            <div class="card card-padded">
-              <div class="section-header">
-                <h2 class="section-title" id="cartDesktopTitle">Đơn đang tạo</h2>
-                <button class="btn btn-soft btn-sm" id="btnClearCartDesktop">Làm mới</button>
-              </div>
-              <div id="cartDesktopBody"></div>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- ============ VIEW 2: THEO DÕI & CẬP NHẬT TÌNH TRẠNG BILL ============ -->
-      <section class="view-section" id="view-bills">
-        <div class="bills-toolbar">
-          <div class="section-header" style="margin-bottom:0;">
+        <!-- ============ VIEW 0: SƠ ĐỒ BÀN (OVERVIEW DASHBOARD) ============ -->
+        <section class="view-section active" id="view-tables">
+          <div class="page-heading">
             <div>
-              <h2 class="section-title">Tình trạng Bill hôm nay</h2>
-              <span class="section-caption" id="billsSubtitle">Xếp theo thứ tự khách đặt · Ghi nhận Check-in / Check-out</span>
+              <div class="eyebrow">TỔNG QUAN CA BÁN HÔM NAY</div>
+              <h2>Sơ đồ bàn &amp; Phục vụ</h2>
+              <p class="heading-sub">Chạm bàn trống để mở đơn mới · Chạm bàn đang có khách để gọi thêm hoặc tính tiền.</p>
+            </div>
+          </div>
+
+          <!-- Signature Hero + Warm Peach Briefing Grid -->
+          <div class="hero-grid">
+            <section class="hero-card" aria-label="Tổng quan ca bán">
+              <div class="hero-copy">
+                <div class="hero-kicker">CA SÁNG · ỐP LA CHẢO 27</div>
+                <h3 class="hero-title" id="heroOverviewTitle">Đang phục vụ <strong>2 bàn</strong>,<br>còn 8 bàn trống.</h3>
+                <p class="hero-desc" id="heroOverviewSub">Mọi order và giờ khách vào/ra được tự động ghi nhận chính xác.</p>
+                <div class="hero-actions">
+                  <button type="button" class="hero-pill-btn primary" id="btnQuickTakeaway">
+                    <span>+ Tạo đơn Mang về</span>
+                  </button>
+                  <button type="button" class="hero-pill-btn" data-view="bills">
+                    <span>Xem tình trạng Bill →</span>
+                  </button>
+                </div>
+              </div>
+              <div class="hero-art" aria-hidden="true">
+                <img src="assets/hero-chao-3d.webp" alt="" width="567" height="457" />
+              </div>
+              <div class="hero-orbit" aria-hidden="true"></div>
+            </section>
+
+            <section class="briefing-card" aria-label="Đơn ưu tiên tiếp theo">
+              <div class="briefing-top">
+                <span class="brief-kicker">ƯU TIÊN BẾP</span>
+                <span class="brief-pill" id="briefShiftPill">06:00 – 12:00</span>
+              </div>
+              <div class="brief-main-row">
+                <div class="calendar-object" aria-hidden="true">
+                  <small id="briefMonthTag">THG 12</small>
+                  <b id="briefDayNum">14</b>
+                </div>
+                <div>
+                  <div style="font-size:0.7rem;color:var(--peach-sub);font-weight:600;">Đơn chờ làm tiếp theo</div>
+                  <div style="font-size:1.15rem;font-weight:800;color:var(--peach-title);" id="briefNextQueue">#03 · Bàn 6</div>
+                </div>
+              </div>
+              <div>
+                <div class="brief-headline" id="briefHeadline">Đang có 2 đơn chờ bếp xử lý</div>
+                <p class="brief-copy" id="briefCopy">Chạm vào thẻ Bill hoặc Sơ đồ bàn để kiểm tra tiến độ món.</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- 4 Sculpted 3D Metric Cards -->
+          <section class="metrics-grid" id="overviewMetrics" aria-label="Chỉ số nhanh"></section>
+
+          <!-- Floor Plan 2 Zones -->
+          <div class="floor-plan-wrap">
+            <div class="card floor-zone">
+              <div class="floor-zone-head">
+                <span class="floor-zone-title">Dãy sát tường (Bàn Inox)</span>
+                <span class="section-caption">Bàn 1 – Bàn 5</span>
+              </div>
+              <div class="table-grid" id="floorZoneWall"></div>
+            </div>
+
+            <div class="card floor-zone">
+              <div class="floor-zone-head">
+                <span class="floor-zone-title">Dãy ngoài trời (Sát lề đường)</span>
+                <span class="section-caption">Bàn 6 – Bàn 10</span>
+              </div>
+              <div class="table-grid" id="floorZoneStreet"></div>
+            </div>
+          </div>
+
+          <div class="card takeaway-strip" style="margin-top:14px;">
+            <div>
+              <div style="font-weight:800;font-size:0.94rem;">Khách mua mang về</div>
+              <div class="section-caption" id="takeawayActiveSummary">Đặt đơn mang về không chiếm bàn trên sơ đồ</div>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" id="btnQuickTakeawayBottom">+ Lên đơn Mang về</button>
+          </div>
+        </section>
+
+        <!-- ============ VIEW 1: NHẬN ORDER ============ -->
+        <section class="view-section" id="view-order">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow">ORDER NHANH · CHỌN ĐỘ CHÍN TRỨNG</div>
+              <h2>Nhận Order món ăn</h2>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" data-view="tables">← Về sơ đồ bàn</button>
+          </div>
+
+          <div class="pos-layout">
+            <div class="pos-menu-col">
+              <div class="card order-meta-bar">
+                <div class="order-meta-top">
+                  <span class="section-title">Chọn bàn / Khách đặt</span>
+                  <span class="section-caption">Chấm xanh = Đang có khách</span>
+                </div>
+                <div class="chip-scroll" id="tableQuickChips"></div>
+                <div id="activeTableBanner" style="display:none;"></div>
+                <input type="text" class="input" id="orderTableInput" placeholder="Tên khách mang về (tùy chọn)..." style="display:none;" />
+              </div>
+
+              <div class="section-header">
+                <h3 class="section-title">Menu Ốp La Chảo 27</h3>
+                <span class="section-caption">Ốp la / Chín kỹ</span>
+              </div>
+              <div class="menu-grid" id="mainMenuGrid"></div>
+
+              <div class="section-header">
+                <h3 class="section-title">Gọi thêm</h3>
+                <span class="section-caption">Bánh mì &amp; Xíu mại</span>
+              </div>
+              <div class="addon-grid" id="addonMenuGrid"></div>
+
+              <div class="card card-padded">
+                <div class="section-header" style="margin-bottom:8px;">
+                  <h3 class="section-title">Ghi chú đơn hàng</h3>
+                  <button type="button" class="btn-sm" id="btnClearNote" style="color:var(--text-tertiary);font-weight:700;">Xóa</button>
+                </div>
+                <div class="chip-row" style="margin-bottom:10px;" id="quickNoteChips">
+                  <button type="button" class="chip" data-note="Không hành">Không hành</button>
+                  <button type="button" class="chip" data-note="Ít pate">Ít pate</button>
+                  <button type="button" class="chip" data-note="Thêm tương ớt">Thêm tương ớt</button>
+                  <button type="button" class="chip" data-note="Để bánh mì riêng">Để bánh mì riêng</button>
+                  <button type="button" class="chip" data-note="Không salad">Không salad</button>
+                </div>
+                <input type="text" class="input" id="orderNoteInput" placeholder="Ghi chú thêm cho bếp..." />
+              </div>
+            </div>
+
+            <aside class="cart-panel-desktop">
+              <div class="card card-padded">
+                <div class="section-header">
+                  <h3 class="section-title" id="cartDesktopTitle">Đơn đang tạo</h3>
+                  <button type="button" class="btn btn-soft btn-sm" id="btnClearCartDesktop">Làm mới</button>
+                </div>
+                <div id="cartDesktopBody"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============ VIEW 2: TÌNH TRẠNG BILL ============ -->
+        <section class="view-section" id="view-bills">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow">HÀNG ĐỢI BẾP THEO THỨ TỰ</div>
+              <h2>Tình trạng Bill hôm nay</h2>
+              <p class="heading-sub">Xếp theo thứ tự khách đặt · Ghi nhận Check-in / Check-out tự động.</p>
             </div>
             <div id="adminQueueHint" style="display:none;">
               <span class="badge badge-accent">Quyền Admin: Cập nhật 1 chạm</span>
             </div>
           </div>
 
-          <!-- Mobile Filter Segmented Control -->
-          <div class="bills-mobile-only">
+          <div class="bills-toolbar bills-mobile-only">
             <div class="segmented full-width" id="billStatusFilter">
-              <button class="segmented-btn active" data-filter="all">Tất cả <span class="segmented-count" id="cntAll">0</span></button>
-              <button class="segmented-btn" data-filter="pending">Chưa làm <span class="segmented-count" id="cntPending">0</span></button>
-              <button class="segmented-btn" data-filter="cooking">Đang làm <span class="segmented-count" id="cntCooking">0</span></button>
-              <button class="segmented-btn" data-filter="done">Đã làm <span class="segmented-count" id="cntDone">0</span></button>
+              <button type="button" class="segmented-btn active" data-filter="all">Tất cả <span class="segmented-count" id="cntAll">0</span></button>
+              <button type="button" class="segmented-btn" data-filter="pending">Chưa làm <span class="segmented-count" id="cntPending">0</span></button>
+              <button type="button" class="segmented-btn" data-filter="cooking">Đang làm <span class="segmented-count" id="cntCooking">0</span></button>
+              <button type="button" class="segmented-btn" data-filter="done">Đã làm <span class="segmented-count" id="cntDone">0</span></button>
             </div>
           </div>
-        </div>
 
-        <!-- Mobile List -->
-        <div class="bills-grid bills-mobile-only" id="billsListMobile"></div>
+          <div class="bills-grid bills-mobile-only" id="billsListMobile"></div>
 
-        <!-- Tablet 3-Column Kanban Queue -->
-        <div class="kanban-board" id="billsKanbanTablet">
-          <div class="kanban-col">
-            <div class="kanban-col-head">
-              <span class="kanban-col-title"><span class="badge badge-pending">Chưa làm</span></span>
-              <span class="mono" style="font-size:0.82rem;font-weight:700;" id="kanbanCntPending">0</span>
-            </div>
-            <div class="bills-grid" id="kanbanPending"></div>
-          </div>
-          <div class="kanban-col">
-            <div class="kanban-col-head">
-              <span class="kanban-col-title"><span class="badge badge-cooking">Đang làm</span></span>
-              <span class="mono" style="font-size:0.82rem;font-weight:700;" id="kanbanCntCooking">0</span>
-            </div>
-            <div class="bills-grid" id="kanbanCooking"></div>
-          </div>
-          <div class="kanban-col">
-            <div class="kanban-col-head">
-              <span class="kanban-col-title"><span class="badge badge-done">Đã làm</span></span>
-              <span class="mono" style="font-size:0.82rem;font-weight:700;" id="kanbanCntDone">0</span>
-            </div>
-            <div class="bills-grid" id="kanbanDone"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ VIEW 3: ĐI CHỢ (ADMIN) ============ -->
-      <section class="view-section" id="view-market">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Sổ Đi Chợ Hằng Ngày</h2>
-            <span class="section-caption">Nhập nguyên liệu ngày để tự động tính Điểm hòa vốn</span>
-          </div>
-          <input type="date" class="input" id="marketDateInput" style="width:auto;min-height:38px;padding:6px 10px;" />
-        </div>
-
-        <div class="card market-summary-banner">
-          <div class="mini-kpi">
-            <span class="mini-kpi-label">Tổng đi chợ ngày chọn</span>
-            <span class="mini-kpi-val" id="marketTodayTotal">0đ</span>
-          </div>
-          <div class="mini-kpi">
-            <span class="mini-kpi-label">Mục tiêu hòa vốn hôm nay</span>
-            <span class="mini-kpi-val" id="marketBreakEvenTarget" style="color:var(--accent);">0đ</span>
-          </div>
-        </div>
-
-        <div class="market-layout">
-          <form class="card card-padded" id="marketForm" style="display:flex;flex-direction:column;gap:12px;">
-            <div class="section-header" style="margin-bottom:0;">
-              <h3 class="section-title">Thêm nguyên liệu mua</h3>
-            </div>
-            <div class="chip-scroll" id="marketQuickChips">
-              <button type="button" class="chip" data-name="Thành Trinh (Bò, chả, xúc xích)" data-unit="lô">Thành Trinh</button>
-              <button type="button" class="chip" data-name="Bánh mì Ba Nhàn" data-unit="ổ">Bánh mì Ba Nhàn</button>
-              <button type="button" class="chip" data-name="Trứng" data-unit="vỉ">Trứng</button>
-              <button type="button" class="chip" data-name="Quầy thịt heo An" data-unit="kg">Thịt heo An</button>
-              <button type="button" class="chip" data-name="Tạp hoá Ngọc Như" data-unit="lô">Tạp hoá Ngọc Như</button>
-              <button type="button" class="chip" data-name="Rau" data-unit="phần">Rau</button>
-              <button type="button" class="chip" data-name="Chợ" data-unit="phần">Chợ</button>
-              <button type="button" class="chip" data-name="Bà Dì, Tài (Nhân công)" data-unit="ca">Bà Dì, Tài</button>
-              <button type="button" class="chip" data-name="Ăn sáng, Vé số, Gas" data-unit="phần">Ăn sáng / Gas</button>
-            </div>
-            <div class="field">
-              <label class="field-label" for="mktName">Tên nguyên vật liệu</label>
-              <input type="text" id="mktName" class="input" placeholder="VD: Trứng gà tươi, Thịt bò..." required />
-            </div>
-            <div class="form-grid-3">
-              <div class="field">
-                <label class="field-label" for="mktQty">Số lượng</label>
-                <input type="number" id="mktQty" class="input mono" step="0.1" min="0.1" value="1" required />
+          <div class="kanban-board" id="billsKanbanTablet">
+            <div class="kanban-col">
+              <div class="kanban-col-head">
+                <span class="badge badge-pending">Chưa làm</span>
+                <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntPending">0</span>
               </div>
-              <div class="field">
-                <label class="field-label" for="mktUnit">Đơn vị</label>
-                <input type="text" id="mktUnit" class="input" value="kg" placeholder="kg, vỉ, ổ..." />
+              <div class="bills-grid" id="kanbanPending"></div>
+            </div>
+            <div class="kanban-col">
+              <div class="kanban-col-head">
+                <span class="badge badge-cooking">Đang làm</span>
+                <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntCooking">0</span>
               </div>
-              <div class="field">
-                <label class="field-label" for="mktUnitPrice">Đơn giá (đ)</label>
-                <input type="number" id="mktUnitPrice" class="input mono" step="1000" min="0" placeholder="35000" />
+              <div class="bills-grid" id="kanbanCooking"></div>
+            </div>
+            <div class="kanban-col">
+              <div class="kanban-col-head">
+                <span class="badge badge-done">Đã làm</span>
+                <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntDone">0</span>
               </div>
+              <div class="bills-grid" id="kanbanDone"></div>
             </div>
-            <div class="field">
-              <label class="field-label" for="mktTotalCost">Thành tiền (đ) — Tự tính hoặc nhập trực tiếp</label>
-              <input type="number" id="mktTotalCost" class="input mono" step="1000" min="1000" placeholder="VD: 350000" required />
-            </div>
-            <div class="field">
-              <label class="field-label" for="mktNote">Ghi chú (tùy chọn)</label>
-              <input type="text" id="mktNote" class="input" placeholder="Chợ sáng, nhà cung cấp..." />
-            </div>
-            <button type="submit" class="btn btn-primary btn-full" id="btnAddMarket">+ Lưu khoản đi chợ</button>
-          </form>
-
-          <div class="card card-padded">
-            <div class="section-header">
-              <h3 class="section-title">Danh sách đã mua</h3>
-              <span class="section-caption" id="marketItemCount">0 mục</span>
-            </div>
-            <div class="market-item-list" id="marketItemList"></div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ============ VIEW 4: HÒA VỐN & THỐNG KÊ (ADMIN) ============ -->
-      <section class="view-section" id="view-analytics">
-        <div class="card breakeven-card" style="margin-bottom:16px;">
-          <div class="breakeven-head">
+        <!-- ============ VIEW 3: SỔ ĐI CHỢ (ADMIN) ============ -->
+        <section class="view-section" id="view-market">
+          <div class="page-heading">
             <div>
-              <span class="section-caption" style="text-transform:uppercase;letter-spacing:0.05em;">Điểm hòa vốn hôm nay</span>
-              <div class="breakeven-headline" id="beDiffHeadline">0đ</div>
-              <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;" id="beStatusSentence">Đang tính toán...</div>
+              <div class="eyebrow">QUẢN LÝ NGUYÊN VẬT LIỆU NGÀY</div>
+              <h2>Sổ Đi Chợ Hằng Ngày</h2>
+              <p class="heading-sub">Chọn nhanh nhà cung cấp quen của quán để tự động tính Base hòa vốn ngày.</p>
             </div>
-            <span class="badge badge-neutral" id="bePercentBadge">0%</span>
+            <input type="date" class="input" id="marketDateInput" style="width:auto;min-height:38px;padding:6px 10px;" />
           </div>
 
-          <div>
-            <div class="meter-track">
-              <div class="meter-fill" id="beProgressBar" style="width:0%"></div>
+          <div class="card market-summary-banner">
+            <div class="mini-kpi">
+              <span class="mini-kpi-label">Tổng đi chợ ngày chọn</span>
+              <span class="mini-kpi-val" id="marketTodayTotal">0đ</span>
             </div>
-            <div class="meter-labels">
-              <span>Doanh thu: <strong class="mono" id="beRevLabel">0đ</strong></span>
-              <span>Mục tiêu base: <strong class="mono" id="beTargetLabel">0đ</strong></span>
-            </div>
-          </div>
-
-          <div class="waterfall-grid">
-            <div class="waterfall-box">
-              <span class="waterfall-label">Âm hôm trước sang</span>
-              <span class="waterfall-val" id="beCarryVal">0đ</span>
-            </div>
-            <div class="waterfall-box">
-              <span class="waterfall-label">+ Đi chợ hôm nay</span>
-              <span class="waterfall-val" id="beMarketVal">0đ</span>
-            </div>
-            <div class="waterfall-box">
-              <span class="waterfall-label">= Base hòa vốn</span>
-              <span class="waterfall-val" style="color:var(--accent);" id="beBaseVal">0đ</span>
+            <div class="mini-kpi">
+              <span class="mini-kpi-label">Mục tiêu hòa vốn hôm nay</span>
+              <span class="mini-kpi-val" id="marketBreakEvenTarget" style="color:var(--accent);">0đ</span>
             </div>
           </div>
 
-          <!-- AI Tính số chảo cần bán để hòa vốn -->
-          <div id="aiBreakEvenPansBox" class="ai-pan-box"></div>
+          <div class="market-layout">
+            <form class="card card-padded" id="marketForm" style="display:flex;flex-direction:column;gap:12px;">
+              <h3 class="section-title">Thêm khoản chi / đi chợ</h3>
+              <div class="chip-scroll" id="marketQuickChips">
+                <button type="button" class="chip" data-name="Thành Trinh (Bò, chả, xúc xích)" data-unit="lô">Thành Trinh</button>
+                <button type="button" class="chip" data-name="Bánh mì Ba Nhàn" data-unit="ổ">Bánh mì Ba Nhàn</button>
+                <button type="button" class="chip" data-name="Trứng" data-unit="vỉ">Trứng</button>
+                <button type="button" class="chip" data-name="Quầy thịt heo An" data-unit="kg">Thịt heo An</button>
+                <button type="button" class="chip" data-name="Tạp hoá Ngọc Như" data-unit="lô">Tạp hoá Ngọc Như</button>
+                <button type="button" class="chip" data-name="Rau" data-unit="phần">Rau</button>
+                <button type="button" class="chip" data-name="Chợ" data-unit="phần">Chợ</button>
+                <button type="button" class="chip" data-name="Bà Dì, Tài (Nhân công)" data-unit="ca">Bà Dì, Tài</button>
+                <button type="button" class="chip" data-name="Ăn sáng, Vé số, Gas" data-unit="phần">Ăn sáng / Gas</button>
+              </div>
+              <div class="field">
+                <label class="field-label" for="mktName">Nhà cung cấp / Nguyên vật liệu</label>
+                <input type="text" id="mktName" class="input" placeholder="VD: Thành Trinh, Trứng, Bánh mì..." required />
+              </div>
+              <div class="form-grid-3">
+                <div class="field">
+                  <label class="field-label" for="mktQty">Số lượng</label>
+                  <input type="number" id="mktQty" class="input mono" step="0.1" min="0.1" value="1" required />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="mktUnit">Đơn vị</label>
+                  <input type="text" id="mktUnit" class="input" value="lô" placeholder="lô, kg, vỉ..." />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="mktUnitPrice">Đơn giá (đ)</label>
+                  <input type="number" id="mktUnitPrice" class="input mono" step="1000" min="0" placeholder="35000" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="mktTotalCost">Thành tiền (đ) — Tự tính hoặc nhập trực tiếp</label>
+                <input type="number" id="mktTotalCost" class="input mono" step="1000" min="1000" placeholder="VD: 450000" required />
+              </div>
+              <div class="field">
+                <label class="field-label" for="mktNote">Ghi chú (tùy chọn)</label>
+                <input type="text" id="mktNote" class="input" placeholder="Ghi chú thêm..." />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full" id="btnAddMarket">+ Lưu khoản đi chợ</button>
+            </form>
 
-          <div class="disclaimer-box">
-            <strong>Lưu ý:</strong> Chỉ mang tính tham khảo, thực tế có thể thay đổi tùy nguyên liệu tồn kho cuối ngày và chi phí phát sinh khác. Nếu cuối ngày còn âm, phần âm sẽ tự cộng vào mục tiêu ngày hôm sau.
-          </div>
-        </div>
-
-        <div class="section-header" style="flex-wrap:wrap;">
-          <h2 class="section-title">Thống kê chi tiết tổng tiền &amp; phục vụ</h2>
-          <div class="segmented" id="statsRangeTabs">
-            <button class="segmented-btn active" data-range="today">Hôm nay</button>
-            <button class="segmented-btn" data-range="yesterday">Hôm qua</button>
-            <button class="segmented-btn" data-range="7d">7 ngày</button>
-            <button class="segmented-btn" data-range="all">Tất cả</button>
-          </div>
-        </div>
-
-        <div class="kpi-strip" style="margin-bottom:16px;">
-          <div class="card kpi-tile">
-            <span class="kpi-tile-label">Tổng doanh thu</span>
-            <span class="kpi-tile-value" style="color:var(--accent);" id="statTotalRev">0đ</span>
-            <span class="kpi-tile-sub" id="statBillCount">0 đơn hàng</span>
-          </div>
-          <div class="card kpi-tile">
-            <span class="kpi-tile-label">Tiền mặt</span>
-            <span class="kpi-tile-value" id="statCashRev">0đ</span>
-            <span class="kpi-tile-sub" id="statCashCount">0 đơn</span>
-          </div>
-          <div class="card kpi-tile">
-            <span class="kpi-tile-label">Chuyển khoản QR</span>
-            <span class="kpi-tile-value" id="statQrRev">0đ</span>
-            <span class="kpi-tile-sub" id="statQrCount">0 đơn</span>
-          </div>
-          <div class="card kpi-tile">
-            <span class="kpi-tile-label">TG phục vụ TB</span>
-            <span class="kpi-tile-value" id="statAvgDuration">—</span>
-            <span class="kpi-tile-sub" id="statDurationDetail">Chưa có lượt checkout</span>
-          </div>
-        </div>
-
-        <div class="analytics-grid">
-          <div class="card card-padded">
-            <div class="section-header">
-              <h3 class="section-title">Số lượng từng món đã bán</h3>
-              <span class="section-caption">Các loại chảo &amp; gọi thêm</span>
+            <div class="card card-padded">
+              <div class="section-header">
+                <h3 class="section-title">Danh sách đã chi</h3>
+                <span class="section-caption" id="marketItemCount">0 khoản</span>
+              </div>
+              <div class="market-item-list" id="marketItemList"></div>
             </div>
-            <div class="stat-item-list" id="statItemsBreakdown"></div>
           </div>
+        </section>
 
-          <div class="card card-padded">
-            <div class="section-header">
-              <h3 class="section-title">Độ chín trứng &amp; Chi phí kỳ</h3>
-              <span class="section-caption">Thống kê vận hành</span>
+        <!-- ============ VIEW 4: HÒA VỐN & THỐNG KÊ (CLIENT DESK WORKSPACE) ============ -->
+        <section class="view-section" id="view-analytics">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow">BÁO CÁO ĐIỀU HÀNH &amp; AI DỰ BÁO</div>
+              <h2>Hòa vốn &amp; Thống kê chi tiết</h2>
             </div>
-            <div id="statEggBreakdown"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ VIEW 5: CÀI ĐẶT (ADMIN) ============ -->
-      <section class="view-section" id="view-settings">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Cài đặt hệ thống &amp; Google Sheets</h2>
-            <span class="section-caption">Kết nối Google Script, QR quán, giờ ca bán &amp; bảng giá</span>
-          </div>
-        </div>
-
-        <div class="settings-grid">
-          <!-- 1. Kết nối Google Apps Script -->
-          <div class="card card-padded" style="display:flex;flex-direction:column;gap:12px;">
-            <h3 class="section-title">1. Kết nối Google Apps Script</h3>
-            <p style="margin:0;font-size:0.8rem;color:var(--text-secondary);line-height:1.5;">
-              Dán đường dẫn <strong>Web App URL</strong> sau khi triển khai file <code>Code.gs</code> từ Google Sheet. Để trống để chạy chế độ Demo lưu ngay trên thiết bị.
-            </p>
-            <div class="field">
-              <label class="field-label" for="cfgGasUrl">Google Apps Script Web App URL</label>
-              <input type="url" id="cfgGasUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-primary" id="btnConnectGas" style="flex:1;">Kiểm tra &amp; Lưu kết nối</button>
-              <button class="btn btn-secondary" id="btnDisconnectGas">Dùng Demo</button>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border-hairline);">
-              <button class="btn btn-soft btn-sm" id="btnResetDemoSample">Nạp lại dữ liệu mẫu</button>
-              <button class="btn btn-danger-soft btn-sm" id="btnClearDemoAll">Xóa trắng dữ liệu Demo</button>
+            <div class="segmented" id="statsRangeTabs">
+              <button type="button" class="segmented-btn active" data-range="today">Hôm nay</button>
+              <button type="button" class="segmented-btn" data-range="yesterday">Hôm qua</button>
+              <button type="button" class="segmented-btn" data-range="7d">7 ngày</button>
+              <button type="button" class="segmented-btn" data-range="all">Tất cả</button>
             </div>
           </div>
 
-          <!-- 2. Mã QR quán & Thông tin in Bill -->
-          <div class="card card-padded" style="display:flex;flex-direction:column;gap:12px;">
-            <h3 class="section-title">2. Mã QR quán &amp; Thông tin in Bill</h3>
-            <div class="qr-preview-box" id="cfgQrPreview">
-              <span>Chưa có ảnh QR quán</span>
+          <!-- 4 Sculpted Metric Tiles for Selected Range -->
+          <section class="metrics-grid" id="analyticsMetrics"></section>
+
+          <!-- Client Desk 2-Column Workspace: Main Panels Left + Donut & Timeline Right -->
+          <div class="analytics-workspace-grid">
+            <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+              <!-- Break-even & AI Pan Estimator -->
+              <div class="card breakeven-card">
+                <div class="breakeven-head">
+                  <div>
+                    <span class="eyebrow" style="margin-bottom:2px;display:block;">Điểm hòa vốn hôm nay</span>
+                    <div class="breakeven-headline" id="beDiffHeadline">0đ</div>
+                    <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px;" id="beStatusSentence">Đang tính toán...</div>
+                  </div>
+                  <span class="badge badge-neutral" id="bePercentBadge">0%</span>
+                </div>
+
+                <div>
+                  <div class="meter-track">
+                    <div class="meter-fill" id="beProgressBar" style="width:0%"></div>
+                  </div>
+                  <div class="meter-labels">
+                    <span>Doanh thu: <strong class="mono" id="beRevLabel">0đ</strong></span>
+                    <span>Base hòa vốn: <strong class="mono" id="beTargetLabel">0đ</strong></span>
+                  </div>
+                </div>
+
+                <div class="waterfall-grid">
+                  <div class="waterfall-box">
+                    <span class="waterfall-label">Âm hôm trước sang</span>
+                    <span class="waterfall-val" id="beCarryVal">0đ</span>
+                  </div>
+                  <div class="waterfall-box">
+                    <span class="waterfall-label">+ Đi chợ hôm nay</span>
+                    <span class="waterfall-val" id="beMarketVal">0đ</span>
+                  </div>
+                  <div class="waterfall-box">
+                    <span class="waterfall-label">= Base hòa vốn</span>
+                    <span class="waterfall-val" style="color:var(--accent);" id="beBaseVal">0đ</span>
+                  </div>
+                </div>
+
+                <!-- AI Tính số chảo cần bán để hòa vốn -->
+                <div id="aiBreakEvenPansBox" class="ai-pan-box"></div>
+
+                <div class="disclaimer-box">
+                  <strong>Lưu ý:</strong> Chỉ mang tính tham khảo, thực tế có thể thay đổi tùy nguyên liệu tồn kho cuối ngày và chi phí phát sinh khác. Nếu cuối ngày còn âm, phần âm sẽ tự cộng vào mục tiêu ngày hôm sau.
+                </div>
+              </div>
+
+              <!-- Itemized Sales Breakdown -->
+              <div class="card card-padded">
+                <div class="section-header">
+                  <h3 class="section-title">Số lượng từng món đã bán</h3>
+                  <span class="section-caption">Các loại chảo &amp; gọi thêm</span>
+                </div>
+                <div class="stat-item-list" id="statItemsBreakdown"></div>
+              </div>
+
+              <!-- Egg Doneness & Period Spend -->
+              <div class="card card-padded">
+                <div class="section-header">
+                  <h3 class="section-title">Tỉ lệ độ chín trứng &amp; Chi phí kỳ</h3>
+                  <span class="section-caption">Thống kê bếp</span>
+                </div>
+                <div id="statEggBreakdown"></div>
+              </div>
             </div>
-            <div style="display:flex;gap:8px;">
-              <label class="btn btn-secondary btn-sm" style="flex:1;cursor:pointer;">
-                <span>Tải ảnh QR từ máy</span>
-                <input type="file" id="cfgQrFileInput" accept="image/*" style="display:none;" />
+
+            <!-- Right Column: Client Desk Donut Ring + Activity Timeline -->
+            <aside class="analytics-right-col">
+              <section class="card progress-card">
+                <div class="progress-head">
+                  <h3>Tiến độ hòa vốn</h3>
+                  <span>Hôm nay</span>
+                </div>
+                <div class="progress-content">
+                  <div class="donut">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                      <circle class="track" cx="60" cy="60" r="47" />
+                      <circle class="value" id="beDonutRing" cx="60" cy="60" r="47" />
+                    </svg>
+                    <div class="donut-text">
+                      <b id="beDonutPct">0%</b>
+                      <small>đạt base</small>
+                    </div>
+                  </div>
+                  <div class="progress-legend">
+                    <div class="progress-legend-row"><i style="background:#4263ec"></i><span>Doanh thu</span><b id="legendRev">0đ</b></div>
+                    <div class="progress-legend-row"><i style="background:#ef986d"></i><span>Đi chợ</span><b id="legendMarket">0đ</b></div>
+                    <div class="progress-legend-row"><i style="background:#e05263"></i><span>Âm trước</span><b id="legendCarry">0đ</b></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card timeline-card">
+                <h3>Hoạt động gần đây <span id="timelineTodayTag">Hôm nay</span></h3>
+                <div class="timeline-events" id="activityTimeline"></div>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============ VIEW 5: CÀI ĐẶT (ADMIN) ============ -->
+        <section class="view-section" id="view-settings">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow">CẤU HÌNH HỆ THỐNG</div>
+              <h2>Cài đặt &amp; Google Sheets</h2>
+              <p class="heading-sub">Kết nối Google Script, ảnh QR quán, giờ ca nhân viên &amp; bảng giá Menu.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="card card-padded" style="display:flex;flex-direction:column;gap:12px;">
+              <h3 class="section-title">1. Kết nối Google Apps Script</h3>
+              <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.5;">
+                Dán đường dẫn <strong>Web App URL</strong> sau khi triển khai file <code>Code.gs</code> từ Google Sheet. Để trống để dùng chế độ Demo trên thiết bị.
+              </p>
+              <div class="field">
+                <label class="field-label" for="cfgGasUrl">Google Apps Script Web App URL</label>
+                <input type="url" id="cfgGasUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btnConnectGas" style="flex:1;">Kiểm tra &amp; Lưu kết nối</button>
+                <button type="button" class="btn btn-secondary" id="btnDisconnectGas">Dùng Demo</button>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border-hairline);">
+                <button type="button" class="btn btn-soft btn-sm" id="btnResetDemoSample">Nạp lại dữ liệu mẫu</button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btnClearDemoAll">Xóa trắng dữ liệu Demo</button>
+              </div>
+            </div>
+
+            <div class="card card-padded" style="display:flex;flex-direction:column;gap:12px;">
+              <h3 class="section-title">2. Mã QR quán &amp; Thông tin in Bill</h3>
+              <div class="qr-preview-box" id="cfgQrPreview">
+                <span>Chưa có ảnh QR quán</span>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <label class="btn btn-secondary btn-sm" style="flex:1;cursor:pointer;">
+                  <span>Tải ảnh QR từ máy</span>
+                  <input type="file" id="cfgQrFileInput" accept="image/*" style="display:none;" />
+                </label>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btnRemoveQr">Xóa ảnh</button>
+              </div>
+              <div class="field">
+                <label class="field-label" for="cfgQrUrl">Hoặc dán link ảnh QR</label>
+                <input type="text" id="cfgQrUrl" class="input" placeholder="https://..." />
+              </div>
+              <div class="field">
+                <label class="field-label" for="cfgShopName">Tên quán</label>
+                <input type="text" id="cfgShopName" class="input" />
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="cfgShopPhone">Số điện thoại</label>
+                  <input type="text" id="cfgShopPhone" class="input" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="cfgQrNote">Ghi chú dưới QR</label>
+                  <input type="text" id="cfgQrNote" class="input" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="cfgShopAddress">Địa chỉ quán</label>
+                <input type="text" id="cfgShopAddress" class="input" />
+              </div>
+              <button type="button" class="btn btn-dark btn-full" id="btnSaveShopConfig">Lưu thông tin quán &amp; QR</button>
+            </div>
+
+            <div class="card card-padded" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 class="section-title">3. Bảng giá Menu</h3>
+              <div id="cfgMenuPriceList"></div>
+              <button type="button" class="btn btn-dark btn-full" id="btnSaveMenuPrices">Lưu bảng giá mới</button>
+            </div>
+
+            <div class="card card-padded" style="display:flex;flex-direction:column;gap:12px;">
+              <h3 class="section-title">4. Giờ ca bán &amp; Mã PIN phân quyền</h3>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="cfgShiftStart">Giờ mở ca nhân viên</label>
+                  <input type="time" id="cfgShiftStart" class="input" value="06:00" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="cfgShiftEnd">Giờ tự động Checkout</label>
+                  <input type="time" id="cfgShiftEnd" class="input" value="12:00" />
+                </div>
+              </div>
+              <label style="display:flex;align-items:center;gap:10px;font-size:0.84rem;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="cfgEnforceShift" style="width:18px;height:18px;accent-color:var(--accent);" checked />
+                <span>Bắt buộc giới hạn khung giờ đăng nhập ca (06:00 – 12:00)</span>
               </label>
-              <button class="btn btn-danger-soft btn-sm" id="btnRemoveQr">Xóa ảnh</button>
-            </div>
-            <div class="field">
-              <label class="field-label" for="cfgQrUrl">Hoặc dán link ảnh QR</label>
-              <input type="text" id="cfgQrUrl" class="input" placeholder="https://..." />
-            </div>
-            <div class="field">
-              <label class="field-label" for="cfgShopName">Tên quán</label>
-              <input type="text" id="cfgShopName" class="input" />
-            </div>
-            <div class="form-grid-2">
-              <div class="field">
-                <label class="field-label" for="cfgShopPhone">Số điện thoại</label>
-                <input type="text" id="cfgShopPhone" class="input" />
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="cfgUserPin">PIN Nhân viên</label>
+                  <input type="password" inputmode="numeric" maxlength="6" id="cfgUserPin" class="input mono" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="cfgAdminPin">PIN Quản lý (mặc định 9999)</label>
+                  <input type="password" inputmode="numeric" maxlength="6" id="cfgAdminPin" class="input mono" />
+                </div>
               </div>
-              <div class="field">
-                <label class="field-label" for="cfgQrNote">Ghi chú dưới QR</label>
-                <input type="text" id="cfgQrNote" class="input" />
-              </div>
+              <button type="button" class="btn btn-secondary btn-full" id="btnSavePins">Lưu giờ ca &amp; Mã PIN</button>
             </div>
-            <div class="field">
-              <label class="field-label" for="cfgShopAddress">Địa chỉ quán</label>
-              <input type="text" id="cfgShopAddress" class="input" />
-            </div>
-            <button class="btn btn-dark btn-full" id="btnSaveShopConfig">Lưu thông tin quán &amp; QR</button>
           </div>
-
-          <!-- 3. Bảng giá Menu -->
-          <div class="card card-padded" style="display:flex;flex-direction:column;gap:10px;">
-            <h3 class="section-title">3. Bảng giá Menu</h3>
-            <div id="cfgMenuPriceList"></div>
-            <button class="btn btn-dark btn-full" id="btnSaveMenuPrices">Lưu bảng giá mới</button>
-          </div>
-
-          <!-- 4. Giờ ca nhân viên & Mã PIN -->
-          <div class="card card-padded" style="display:flex;flex-direction:column;gap:12px;">
-            <h3 class="section-title">4. Giờ ca bán &amp; Mã PIN phân quyền</h3>
-            <div class="form-grid-2">
-              <div class="field">
-                <label class="field-label" for="cfgShiftStart">Giờ mở ca nhân viên</label>
-                <input type="time" id="cfgShiftStart" class="input" value="06:00" />
-              </div>
-              <div class="field">
-                <label class="field-label" for="cfgShiftEnd">Giờ tự động Checkout</label>
-                <input type="time" id="cfgShiftEnd" class="input" value="12:00" />
-              </div>
-            </div>
-            <label style="display:flex;align-items:center;gap:10px;font-size:0.84rem;font-weight:600;cursor:pointer;">
-              <input type="checkbox" id="cfgEnforceShift" style="width:18px;height:18px;accent-color:var(--accent);" checked />
-              <span>Bắt buộc giới hạn khung giờ đăng nhập ca (06:00 – 12:00)</span>
-            </label>
-            <div class="form-grid-2">
-              <div class="field">
-                <label class="field-label" for="cfgUserPin">PIN Nhân viên</label>
-                <input type="password" inputmode="numeric" maxlength="6" id="cfgUserPin" class="input mono" />
-              </div>
-              <div class="field">
-                <label class="field-label" for="cfgAdminPin">PIN Quản lý (mặc định 9999)</label>
-                <input type="password" inputmode="numeric" maxlength="6" id="cfgAdminPin" class="input mono" />
-              </div>
-            </div>
-            <button class="btn btn-secondary btn-full" id="btnSavePins">Lưu giờ ca &amp; Mã PIN</button>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- ==================== MOBILE FLOATING CART PILL ==================== -->
-    <div class="mobile-cart-bar" id="mobileCartBar" role="button" tabindex="0" aria-label="Xem giỏ hàng hiện tại">
-      <div class="mobile-cart-left">
-        <span class="mobile-cart-count" id="mobileCartCount">0</span>
-        <div class="mobile-cart-meta">
-          <span class="mobile-cart-title" id="mobileCartTable">Bàn 1</span>
-          <span class="mobile-cart-total" id="mobileCartTotal">0đ</span>
-        </div>
-      </div>
-      <span class="mobile-cart-cta">
-        Xem &amp; Gửi
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-      </span>
+        </section>
+      </main>
     </div>
-
-    <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
-    <nav class="bottom-nav" aria-label="Thanh điều hướng di động">
-      <button class="nav-item active" data-view="tables" id="navTablesMobile">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        <span>Sơ đồ bàn</span>
-        <span class="nav-badge" id="mobileOccupiedTablesBadge" style="display:none;">0</span>
-      </button>
-      <button class="nav-item" data-view="order" id="navOrderMobile">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        <span>Order</span>
-      </button>
-      <button class="nav-item" data-view="bills" id="navBillsMobile">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h8"/></svg>
-        <span>Bill</span>
-        <span class="nav-badge" id="mobileActiveBillsBadge" style="display:none;">0</span>
-      </button>
-      <button class="nav-item admin-only" data-view="market" id="navMarketMobile">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        <span>Đi chợ</span>
-      </button>
-      <button class="nav-item admin-only" data-view="analytics" id="navAnalyticsMobile">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-        <span>Thống kê</span>
-      </button>
-      <button class="nav-item admin-only" data-view="settings" id="navSettingsMobile">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-        <span>Cài đặt</span>
-      </button>
-    </nav>
   </div>
+
+  <!-- ==================== MOBILE FLOATING CART PILL ==================== -->
+  <div class="mobile-cart-bar" id="mobileCartBar" role="button" tabindex="0" aria-label="Xem giỏ hàng hiện tại">
+    <div class="mobile-cart-left">
+      <span class="mobile-cart-count" id="mobileCartCount">0</span>
+      <div class="mobile-cart-meta">
+        <span class="mobile-cart-title" id="mobileCartTable">Bàn 1</span>
+        <span class="mobile-cart-total" id="mobileCartTotal">0đ</span>
+      </div>
+    </div>
+    <span class="mobile-cart-cta">
+      Xem &amp; Gửi
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </span>
+  </div>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav class="bottom-nav" aria-label="Thanh điều hướng di động">
+    <button type="button" class="nav-item active" data-view="tables" id="navTablesMobile">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Sơ đồ bàn</span>
+      <span class="nav-badge" id="mobileOccupiedTablesBadge" style="display:none;">0</span>
+    </button>
+    <button type="button" class="nav-item" data-view="order" id="navOrderMobile">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>Order</span>
+    </button>
+    <button type="button" class="nav-item" data-view="bills" id="navBillsMobile">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h8"/></svg>
+      <span>Bill</span>
+      <span class="nav-badge" id="mobileActiveBillsBadge" style="display:none;">0</span>
+    </button>
+    <button type="button" class="nav-item admin-only" data-view="market" id="navMarketMobile">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span>Đi chợ</span>
+    </button>
+    <button type="button" class="nav-item admin-only" data-view="analytics" id="navAnalyticsMobile">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span>Thống kê</span>
+    </button>
+  </nav>
 
   <!-- ==================== FULLSCREEN GATE: ĐĂNG NHẬP CA NHÂN VIÊN (06:00 - 12:00) ==================== -->
   <div class="shift-gate-backdrop" id="shiftGateModal">
     <div class="card shift-gate-card">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
-        <img src="assets/icon.svg" alt="Ốp La Chảo 27" style="width:56px;height:56px;border-radius:16px;box-shadow:var(--shadow-sm);" />
-        <h2 style="margin:0;font-size:1.25rem;font-weight:800;">Ốp La Chảo 27</h2>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div class="brand-mark-3d" style="transform:scale(1.25);" aria-hidden="true"><span></span><span></span></div>
+        <h2 style="font-size:1.3rem;font-weight:800;">Ốp La Chảo 27</h2>
         <span class="section-caption">Đăng nhập ca làm việc — Nhân viên phục vụ</span>
       </div>
 
@@ -605,7 +703,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CHECKLIST QUY TRÌNH VẬN HÀNH CA BÁN (BẮT BUỘC KÉO ĐỌC HẾT) ==================== -->
+  <!-- ==================== MODAL: CHECKLIST QUY TRÌNH VẬN HÀNH CA BÁN ==================== -->
   <div class="modal-backdrop" id="checklistModal">
     <div class="modal-sheet" style="max-width:580px;">
       <div class="sheet-handle"></div>
@@ -614,7 +712,7 @@
           <h3 class="sheet-title">CHECKLIST QUY TRÌNH VẬN HÀNH CA BÁN</h3>
           <span class="section-caption">Ốp La Chảo 27 · Vị trí: Nhân viên phục vụ (06:00 – 10:40)</span>
         </div>
-        <button class="icon-btn" id="btnCloseChecklistHeader" style="display:none;" data-close-modal="checklistModal" aria-label="Đóng">✕</button>
+        <button type="button" class="icon-btn" id="btnCloseChecklistHeader" style="display:none;" data-close-modal="checklistModal" aria-label="Đóng">✕</button>
       </div>
 
       <div class="checklist-progress-wrap">
@@ -698,7 +796,7 @@
               Phục vụ <strong>nhanh chóng</strong>, thao tác chính xác, không để khách hàng phải chờ đợi vì sự chậm trễ của mình.
             </div>
           </div>
-          <p style="margin:6px 0 0;font-size:0.8rem;font-style:italic;color:var(--text-secondary);">
+          <p style="margin-top:6px;font-size:0.8rem;font-style:italic;color:var(--text-secondary);">
             <strong>Yêu cầu:</strong> Nhân viên phải hoàn thành đầy đủ checklist và chịu trách nhiệm đối với các hạng mục được phân công.
           </p>
         </section>
@@ -726,7 +824,7 @@
           <h3 class="sheet-title" id="tableDetailTitle">Bàn 1</h3>
           <span class="section-caption" id="tableDetailSub">Đang có khách</span>
         </div>
-        <button class="icon-btn" data-close-modal="tableDetailModal" aria-label="Đóng">✕</button>
+        <button type="button" class="icon-btn" data-close-modal="tableDetailModal" aria-label="Đóng">✕</button>
       </div>
       <div class="sheet-body" id="tableDetailBody"></div>
       <div class="sheet-footer" id="tableDetailFooter"></div>
@@ -739,7 +837,7 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h3 class="sheet-title" id="cartModalTitle">Xác nhận Order</h3>
-        <button class="icon-btn" data-close-modal="cartModal" aria-label="Đóng">✕</button>
+        <button type="button" class="icon-btn" data-close-modal="cartModal" aria-label="Đóng">✕</button>
       </div>
       <div class="sheet-body" id="cartModalBody"></div>
     </div>
@@ -754,7 +852,7 @@
           <h3 class="sheet-title" id="checkoutModalTitle">Tính tiền &amp; Xuất Bill</h3>
           <span class="section-caption" id="checkoutModalSub"></span>
         </div>
-        <button class="icon-btn" data-close-modal="checkoutModal" aria-label="Đóng">✕</button>
+        <button type="button" class="icon-btn" data-close-modal="checkoutModal" aria-label="Đóng">✕</button>
       </div>
       <div class="sheet-body" id="checkoutModalBody"></div>
       <div class="sheet-footer" id="checkoutModalFooter"></div>
@@ -767,14 +865,14 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h3 class="sheet-title">Chuyển vai trò làm việc</h3>
-        <button class="icon-btn" data-close-modal="roleModal" aria-label="Đóng">✕</button>
+        <button type="button" class="icon-btn" data-close-modal="roleModal" aria-label="Đóng">✕</button>
       </div>
       <div class="sheet-body" style="text-align:center;">
         <div class="segmented full-width" id="roleSelectSegmented">
-          <button class="segmented-btn active" data-target-role="user">Nhân viên (User)</button>
-          <button class="segmented-btn" data-target-role="admin">Quản lý (Admin)</button>
+          <button type="button" class="segmented-btn active" data-target-role="user">Nhân viên (User)</button>
+          <button type="button" class="segmented-btn" data-target-role="admin">Quản lý (Admin)</button>
         </div>
-        <p style="margin:2px 0 0;font-size:0.8rem;color:var(--text-secondary);" id="pinHintText">
+        <p style="font-size:0.8rem;color:var(--text-secondary);" id="pinHintText">
           Chọn Nhân viên để vào ca bán, hoặc nhập mã PIN Admin (mặc định 9999)
         </p>
         <div id="pinEntryWrap" style="display:none;">
@@ -800,7 +898,7 @@
             <button type="button" class="pin-key" data-key="back">⌫</button>
           </div>
         </div>
-        <button class="btn btn-primary btn-full" id="btnConfirmUserRole">Vào chế độ Nhân viên</button>
+        <button type="button" class="btn btn-primary btn-full" id="btnConfirmUserRole">Vào chế độ Nhân viên</button>
       </div>
     </div>
   </div>

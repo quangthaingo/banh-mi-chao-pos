@@ -4,8 +4,8 @@
   "description": "Ứng dụng quản lý bán hàng Ốp La Chảo 27 — Sơ đồ bàn, Order nhanh, Check-in/Check-out & đồng bộ Google Sheets",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#FAF9F6",
-  "theme_color": "#D9531E",
+  "background_color": "#f6f7fa",
+  "theme_color": "#4263ec",
   "orientation": "any",
   "icons": [
     {
