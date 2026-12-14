@@ -116,8 +116,19 @@ function formatDateVN(dateStr) {
   return `${d}/${m}/${y}`;
 }
 
+function normalizeHHMM(raw, fallback = '06:00') {
+  const s = String(raw || '').trim();
+  const exact = /^(\d{1,2}):(\d{2})$/.exec(s);
+  if (exact) return `${exact[1].padStart(2, '0')}:${exact[2]}`;
+  // Google Sheets tự ép "06:00" thành Date string ("Sat Dec 30 1899 06:00:00 GMT+0700")
+  const embedded = /(\d{2}):(\d{2}):\d{2}/.exec(s);
+  if (embedded) return `${embedded[1]}:${embedded[2]}`;
+  return fallback;
+}
+
 function parseHHMM(hhmm, fallbackMin) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
+  const norm = normalizeHHMM(hhmm, '');
+  const m = /^(\d{1,2}):(\d{2})$/.exec(norm);
   if (!m) return fallbackMin;
   return Number(m[1]) * 60 + Number(m[2]);
 }
@@ -127,9 +138,13 @@ function getNowMinutes() {
   return d.getHours() * 60 + d.getMinutes();
 }
 
+function isShiftEnforced() {
+  const raw = String(state.config.enforce_shift_hours ?? 'on').trim().toLowerCase();
+  return raw !== 'false' && raw !== 'off' && raw !== '0';
+}
+
 function isWithinShiftHours() {
-  const enforce = String(state.config.enforce_shift_hours ?? 'true') !== 'false';
-  if (!enforce) return true;
+  if (!isShiftEnforced()) return true;
   const startMin = parseHHMM(state.config.shift_start || '06:00', 360);
   const endMin = parseHHMM(state.config.shift_end || '12:00', 720);
   const nowMin = getNowMinutes();
@@ -224,10 +239,12 @@ function updateShiftGateUI() {
     clockEl.textContent = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   }
 
-  const startStr = state.config.shift_start || '06:00';
-  const endStr = state.config.shift_end || '12:00';
+  const startStr = normalizeHHMM(state.config.shift_start, '06:00');
+  const endStr = normalizeHHMM(state.config.shift_end, '12:00');
   if (windowLabel) {
-    windowLabel.textContent = `Khung giờ ca bán: ${startStr} – ${endStr} (Tự động checkout lúc ${endStr})`;
+    windowLabel.textContent = isShiftEnforced()
+      ? `Khung giờ ca bán: ${startStr} – ${endStr} (Tự động checkout lúc ${endStr})`
+      : `Đang mở ca linh hoạt (không giới hạn khung giờ ${startStr} – ${endStr})`;
   }
   const briefShift = document.getElementById('briefShiftPill');
   if (briefShift) briefShift.textContent = `${startStr} – ${endStr}`;
@@ -239,9 +256,8 @@ function updateShiftGateUI() {
   }
 
   if (state.activeShift) {
-    const enforce = String(state.config.enforce_shift_hours ?? 'true') !== 'false';
     const endMin = parseHHMM(endStr, 720);
-    if (enforce && !state.activeShift.demoBypass && getNowMinutes() >= endMin) {
+    if (isShiftEnforced() && !state.activeShift.demoBypass && getNowMinutes() >= endMin) {
       performStaffCheckout('auto_12h');
       return;
     }
@@ -257,7 +273,9 @@ function updateShiftGateUI() {
 
   const allowed = isWithinShiftHours();
   if (allowed) {
-    statusPill.innerHTML = `<span class="badge badge-done">Đang trong giờ mở ca — Có thể đăng nhập</span>`;
+    statusPill.innerHTML = isShiftEnforced()
+      ? `<span class="badge badge-done">Đang trong giờ mở ca — Có thể đăng nhập</span>`
+      : `<span class="badge badge-done">Đã mở đăng nhập tự do (Quản lý tắt giới hạn giờ)</span>`;
     btnCheckIn.disabled = false;
     btnCheckIn.textContent = 'Check-in vào ca & Đọc Checklist';
     bypassWrap.style.display = 'none';
@@ -565,7 +583,7 @@ async function loadData(silent = false) {
     if (api.isLive()) setSyncIndicator('live', 'Google Sheets');
     else setSyncIndicator('demo', 'Chế độ Demo');
 
-    renderAll();
+    renderAll(silent);
     updateShiftGateUI();
   } catch (err) {
     console.error(err);
@@ -1874,9 +1892,9 @@ function renderSettings() {
   document.getElementById('cfgQrNote').value = state.config.qr_note || '';
   document.getElementById('cfgUserPin').value = state.config.user_pin || '1111';
   document.getElementById('cfgAdminPin').value = state.config.admin_pin || '9999';
-  document.getElementById('cfgShiftStart').value = state.config.shift_start || '06:00';
-  document.getElementById('cfgShiftEnd').value = state.config.shift_end || '12:00';
-  document.getElementById('cfgEnforceShift').checked = String(state.config.enforce_shift_hours ?? 'true') !== 'false';
+  document.getElementById('cfgShiftStart').value = normalizeHHMM(state.config.shift_start, '06:00');
+  document.getElementById('cfgShiftEnd').value = normalizeHHMM(state.config.shift_end, '12:00');
+  document.getElementById('cfgEnforceShift').checked = isShiftEnforced();
 
   const qrVal = state.pendingQrDataUrl !== null ? state.pendingQrDataUrl : state.config.qr_image_url || '';
   document.getElementById('cfgQrUrl').value = qrVal.startsWith('data:') ? '' : qrVal;
@@ -2029,7 +2047,7 @@ function handlePinKey(key) {
 /* ============================================================================
  * MASTER RENDER & EVENT BINDING
  * ========================================================================== */
-function renderAll() {
+function renderAll(isSilentPoll = false) {
   const name = state.config.shop_name || 'Ốp La Chảo 27';
   document.getElementById('headerShopName').textContent = name;
   document.getElementById('sidebarShopName').textContent = name;
@@ -2043,7 +2061,7 @@ function renderAll() {
 
   if (state.activeView === 'market') renderMarket();
   if (state.activeView === 'analytics') renderAnalytics();
-  if (state.activeView === 'settings') renderSettings();
+  if (state.activeView === 'settings' && !isSilentPoll) renderSettings();
 }
 
 function initTheme() {
@@ -2399,23 +2417,31 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('btnSavePins').addEventListener('click', async () => {
+  document.getElementById('btnSavePins').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
     const uPin = document.getElementById('cfgUserPin').value.trim();
     const aPin = document.getElementById('cfgAdminPin').value.trim();
     const shiftStart = document.getElementById('cfgShiftStart').value || '06:00';
     const shiftEnd = document.getElementById('cfgShiftEnd').value || '12:00';
-    const enforceShift = document.getElementById('cfgEnforceShift').checked ? 'true' : 'false';
+    const enforceShift = document.getElementById('cfgEnforceShift').checked ? 'on' : 'off';
     if (aPin.length < 4) { showToast('Mã PIN Quản lý cần ít nhất 4 chữ số'); return; }
 
+    btn.classList.add('is-loading');
     try {
       await api.updateConfig({
         user_pin: uPin || '1111', admin_pin: aPin,
         shift_start: shiftStart, shift_end: shiftEnd, enforce_shift_hours: enforceShift
       });
-      await loadData(true);
-      showToast('Đã lưu giờ ca & mã PIN');
+      await loadData(false);
+      showToast(
+        enforceShift === 'off'
+          ? 'Đã tắt giới hạn giờ ca — Nhân viên có thể đăng nhập test ngay!'
+          : `Đã lưu giờ ca (${shiftStart} – ${shiftEnd}) & Mã PIN`
+      );
     } catch (err) {
       showToast(`Lỗi lưu cài đặt: ${err.message}`);
+    } finally {
+      btn.classList.remove('is-loading');
     }
   });
 
