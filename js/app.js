@@ -39,6 +39,9 @@ const state = {
   checklistMandatory: false,
   checklistScrolledToEnd: false,
   syncing: false,
+  pendingWrites: 0,
+  writeChain: Promise.resolve(),
+  idMap: {},
   pollTimer: null,
   shiftTimer: null
 };
@@ -582,11 +585,13 @@ async function loadData(silent = false) {
   state.syncing = true;
   const btnRefresh = document.getElementById('btnRefresh');
   if (!silent && btnRefresh) btnRefresh.classList.add('spinning');
-  if (api.isLive()) setSyncIndicator('syncing', 'Đang đồng bộ Sheet...');
+  if (api.isLive() && !state.pendingWrites) setSyncIndicator('syncing', 'Đang đồng bộ Sheet...');
 
   try {
     state.today = getTodayStr(0);
     const data = await api.bootstrap(state.today);
+    // Nếu trong lúc tải có thao tác mới đang ghi nền → bỏ kết quả cũ để không ghi đè giao diện
+    if (state.pendingWrites > 0) return;
     state.menu = data.menu || [];
     state.config = data.config || {};
     state.bills = (data.bills || []).sort((a, b) => a.queueNo - b.queueNo);
@@ -609,10 +614,43 @@ async function loadData(silent = false) {
   }
 }
 
+/**
+ * Hàng đợi ghi nền (Optimistic UI): giao diện cập nhật ngay lập tức,
+ * lệnh ghi Google Sheet chạy tuần tự phía sau để không phải chờ 2–3 giây.
+ */
+function resolveBillId(id) {
+  return state.idMap[id] || id;
+}
+
+function queueWrite(taskFn, onError) {
+  state.pendingWrites += 1;
+  if (api.isLive()) setSyncIndicator('syncing', 'Đang lưu lên Sheet...');
+  state.writeChain = state.writeChain
+    .then(() => taskFn())
+    .catch((err) => {
+      console.error(err);
+      if (typeof onError === 'function') onError(err);
+    })
+    .finally(() => {
+      state.pendingWrites -= 1;
+      if (state.pendingWrites === 0) {
+        if (api.isLive()) setSyncIndicator('live', 'Google Sheets');
+        // Đồng bộ lại 1 lần sau khi ghi xong toàn bộ
+        setTimeout(() => { if (!state.pendingWrites) loadData(true); }, 300);
+      }
+    });
+  return state.writeChain;
+}
+
+function refreshAfterLocalChange() {
+  state.breakeven = computeBreakEven(state.allBills, state.marketItems, state.today);
+  renderAll(true);
+}
+
 function startPolling() {
   if (state.pollTimer) clearInterval(state.pollTimer);
   state.pollTimer = setInterval(() => {
-    if (!api.isLive() || document.hidden) return;
+    if (!api.isLive() || document.hidden || state.pendingWrites) return;
     if (document.querySelector('.modal-backdrop.open')) return;
     loadData(true);
   }, 5000);
@@ -1202,59 +1240,85 @@ function updateMobileCartBar() {
 
 async function submitOrder(mode, triggerBtn) {
   if (!state.cart.length) return;
-  const origText = triggerBtn ? triggerBtn.innerHTML : '';
-  if (triggerBtn) {
-    triggerBtn.classList.add('is-loading');
-    triggerBtn.textContent = 'Đang lưu đơn...';
+
+  const itemsPayload = state.cart.map((c) => ({
+    itemId: c.itemId, name: c.name, category: c.category,
+    eggStyle: c.eggStyle, qty: c.qty, unitPrice: c.unitPrice
+  }));
+  const note = (state.orderNote || '').trim();
+  const nowIso = new Date().toISOString();
+  const sumItems = (arr) => arr.reduce((s, it) => s + (Number(it.unitPrice) || 0) * (Number(it.qty) || 0), 0);
+  const existingTableBill = getActiveBillForTable(state.selectedTableId);
+  let targetBillId = null;
+
+  if (existingTableBill) {
+    // ---- Gọi thêm món: cập nhật ngay trên giao diện ----
+    const snapshot = {
+      items: [...(existingTableBill.items || [])], total: existingTableBill.total,
+      note: existingTableBill.note, kitchenStatus: existingTableBill.kitchenStatus
+    };
+    const tagged = itemsPayload.map((it) => ({ ...it, isAddonOrder: true, addedAt: nowIso }));
+    existingTableBill.items = [...(existingTableBill.items || []), ...tagged];
+    existingTableBill.total = sumItems(existingTableBill.items);
+    if (note) existingTableBill.note = existingTableBill.note ? `${existingTableBill.note} | Gọi thêm: ${note}` : `Gọi thêm: ${note}`;
+    existingTableBill.kitchenStatus = 'pending';
+    targetBillId = existingTableBill.id;
+    showToast(`Đã gọi thêm vào ${existingTableBill.tableName} (Bill #${String(existingTableBill.queueNo).padStart(2, '0')})`);
+
+    queueWrite(
+      () => api.addItemsToBill(resolveBillId(existingTableBill.id), itemsPayload, note),
+      (err) => {
+        Object.assign(existingTableBill, snapshot);
+        refreshAfterLocalChange();
+        showToast(`Lỗi lưu món gọi thêm lên Sheet: ${err.message}`, { duration: 6000 });
+      }
+    );
+  } else {
+    // ---- Mở bill mới: tạo bill tạm ngay lập tức ----
+    const maxQ = state.bills.reduce((m, b) => Math.max(m, Number(b.queueNo) || 0), 0);
+    const tempId = 'TMP-' + Date.now();
+    const tableName = getEffectiveTableDisplayName();
+    const tempBill = {
+      id: tempId, queueNo: maxQ + 1, date: state.today, createdAt: nowIso,
+      tableId: state.selectedTableId || 'mang_ve', tableName,
+      items: itemsPayload, note, total: sumItems(itemsPayload),
+      kitchenStatus: 'pending', paymentStatus: 'unpaid', paymentMethod: '',
+      createdBy: state.role === 'admin' ? 'Quản lý' : state.activeShift?.staffName || 'Nhân viên',
+      checkInAt: nowIso, checkOutAt: '', serviceDurationMin: null, updatedAt: nowIso
+    };
+    state.bills.push(tempBill);
+    if (state.allBills !== state.bills) state.allBills.push(tempBill);
+    targetBillId = tempId;
+    showToast(`Đã mở ${tableName} · Bill #${String(tempBill.queueNo).padStart(2, '0')} (Check-in ${formatClock(nowIso)})`);
+
+    queueWrite(
+      async () => {
+        const res = await api.createBill({
+          date: tempBill.date, tableId: tempBill.tableId, tableName: tempBill.tableName,
+          note: tempBill.note, createdBy: tempBill.createdBy, checkInAt: tempBill.checkInAt,
+          items: itemsPayload
+        });
+        if (res && res.bill) {
+          state.idMap[tempId] = res.bill.id;
+          tempBill.id = res.bill.id;
+          tempBill.queueNo = res.bill.queueNo;
+        }
+      },
+      (err) => {
+        state.bills = state.bills.filter((b) => b !== tempBill);
+        state.allBills = state.allBills.filter((b) => b !== tempBill);
+        refreshAfterLocalChange();
+        showToast(`Lỗi tạo đơn trên Sheet: ${err.message} — Vui lòng order lại`, { duration: 6000 });
+      }
+    );
   }
 
-  try {
-    const itemsPayload = state.cart.map((c) => ({
-      itemId: c.itemId, name: c.name, category: c.category,
-      eggStyle: c.eggStyle, qty: c.qty, unitPrice: c.unitPrice
-    }));
+  state.takeawayCustomerName = '';
+  closeModal('cartModal');
+  clearCart();
+  refreshAfterLocalChange();
 
-    const existingTableBill = getActiveBillForTable(state.selectedTableId);
-    let targetBillId = null;
-
-    if (existingTableBill) {
-      await api.addItemsToBill(existingTableBill.id, itemsPayload, (state.orderNote || '').trim());
-      targetBillId = existingTableBill.id;
-      showToast(`Đã gọi thêm vào ${existingTableBill.tableName} (Bill #${String(existingTableBill.queueNo).padStart(2, '0')})`);
-    } else {
-      const nowIso = new Date().toISOString();
-      const res = await api.createBill({
-        date: state.today,
-        tableId: state.selectedTableId,
-        tableName: getEffectiveTableDisplayName(),
-        note: (state.orderNote || '').trim(),
-        createdBy: state.role === 'admin' ? 'Quản lý' : state.activeShift?.staffName || 'Nhân viên',
-        checkInAt: nowIso,
-        items: itemsPayload
-      });
-      targetBillId = res.bill.id;
-      showToast(`Đã mở ${res.bill.tableName} · Bill #${String(res.bill.queueNo).padStart(2, '0')} (Check-in ${formatClock(nowIso)})`);
-    }
-
-    if (triggerBtn) {
-      triggerBtn.classList.remove('is-loading');
-      triggerBtn.classList.add('is-done');
-      triggerBtn.textContent = '✓ Đã gửi bếp!';
-    }
-
-    state.takeawayCustomerName = '';
-    await loadData(true);
-    closeModal('cartModal');
-    clearCart();
-
-    if (mode === 'checkout' && targetBillId) openCheckoutModal(targetBillId);
-  } catch (err) {
-    showToast(`Lỗi tạo đơn: ${err.message}`);
-    if (triggerBtn) {
-      triggerBtn.classList.remove('is-loading', 'is-done');
-      triggerBtn.innerHTML = origText;
-    }
-  }
+  if (mode === 'checkout' && targetBillId) openCheckoutModal(targetBillId);
 }
 
 /* ============================================================================
@@ -1387,18 +1451,20 @@ async function handleBillStatusChange(billId, nextStatus) {
   renderBills();
   renderTables();
 
-  try {
-    await api.updateBillStatus(billId, nextStatus);
-    showToast(`Đơn #${String(bill.queueNo).padStart(2, '0')} → ${statusMeta(nextStatus).label}`, {
-      undoLabel: 'Hoàn tác',
-      onUndo: () => handleBillStatusChange(billId, prevStatus)
-    });
-  } catch (err) {
-    bill.kitchenStatus = prevStatus;
-    renderBills();
-    renderTables();
-    showToast(`Lỗi cập nhật trạng thái: ${err.message}`);
-  }
+  showToast(`Đơn #${String(bill.queueNo).padStart(2, '0')} → ${statusMeta(nextStatus).label}`, {
+    undoLabel: 'Hoàn tác',
+    onUndo: () => handleBillStatusChange(billId, prevStatus)
+  });
+
+  queueWrite(
+    () => api.updateBillStatus(resolveBillId(billId), nextStatus),
+    (err) => {
+      bill.kitchenStatus = prevStatus;
+      renderBills();
+      renderTables();
+      showToast(`Lỗi cập nhật trạng thái: ${err.message}`);
+    }
+  );
 }
 
 /* ============================================================================
@@ -1536,21 +1602,40 @@ function renderCheckoutModal(bill) {
     });
   });
 
-  document.getElementById('btnConfirmPay').addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    btn.classList.add('is-loading');
-    btn.textContent = 'Đang xác nhận Check-out...';
-    try {
-      const res = await api.payBill(bill.id, state.checkoutMethod);
-      await loadData(true);
-      const updated = state.bills.find((b) => b.id === bill.id) || bill;
-      renderCheckoutModal(updated);
-      const durText = res.serviceDurationMin ? ` · Phục vụ ${res.serviceDurationMin} phút` : '';
-      showToast(`Đã thu ${formatMoney(bill.total)} & trả bàn trống${durText}`);
-    } catch (err) {
-      showToast(`Lỗi thanh toán: ${err.message}`);
-      btn.classList.remove('is-loading');
-    }
+  document.getElementById('btnConfirmPay').addEventListener('click', () => {
+    const method = state.checkoutMethod;
+    const snapshot = {
+      paymentStatus: bill.paymentStatus, paymentMethod: bill.paymentMethod,
+      checkOutAt: bill.checkOutAt, serviceDurationMin: bill.serviceDurationMin
+    };
+
+    // 1) Cập nhật giao diện ngay lập tức
+    const nowIso = new Date().toISOString();
+    const checkOut = bill.checkOutAt || nowIso;
+    const durMin = Math.max(1, Math.round((new Date(checkOut) - new Date(bill.checkInAt || bill.createdAt || nowIso)) / 60000));
+    const applyLocal = (target, vals) => {
+      [state.bills, state.allBills].forEach((list) => {
+        const b = list.find((x) => x.id === target.id);
+        if (b) Object.assign(b, vals);
+      });
+      Object.assign(target, vals);
+    };
+    applyLocal(bill, { paymentStatus: 'paid', paymentMethod: method, checkOutAt: checkOut, serviceDurationMin: durMin });
+
+    closeModal('checkoutModal');
+    closeModal('tableDetailModal');
+    refreshAfterLocalChange();
+    showToast(`Đã thu ${formatMoney(bill.total)} & trả bàn trống · Phục vụ ${durMin} phút`);
+
+    // 2) Ghi Google Sheet ở nền
+    queueWrite(
+      () => api.payBill(resolveBillId(bill.id), method),
+      (err) => {
+        applyLocal(bill, snapshot);
+        refreshAfterLocalChange();
+        showToast(`Lỗi lưu thanh toán lên Sheet: ${err.message} — Vui lòng thử lại`, { duration: 6000 });
+      }
+    );
   });
 
   document.getElementById('btnExportPdf').addEventListener('click', async (e) => {
