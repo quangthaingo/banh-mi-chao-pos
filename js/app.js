@@ -118,9 +118,10 @@ function formatDateVN(dateStr) {
 
 function normalizeHHMM(raw, fallback = '06:00') {
   const s = String(raw || '').trim();
-  const exact = /^(\d{1,2}):(\d{2})$/.exec(s);
+  const exact = /^(\d{1,2})[:hH](\d{2})$/.exec(s);
   if (exact) return `${exact[1].padStart(2, '0')}:${exact[2]}`;
-  // Google Sheets tự ép "06:00" thành Date string ("Sat Dec 30 1899 06:00:00 GMT+0700")
+  // Google Sheets đôi khi ép "06:00" thành Date năm 1899 lệch múi giờ ("Sat Dec 30 1899 21:06:30 GMT+0706")
+  if (s.includes('1899')) return fallback;
   const embedded = /(\d{2}):(\d{2}):\d{2}/.exec(s);
   if (embedded) return `${embedded[1]}:${embedded[2]}`;
   return fallback;
@@ -136,6 +137,27 @@ function parseHHMM(hhmm, fallbackMin) {
 function getNowMinutes() {
   const d = new Date();
   return d.getHours() * 60 + d.getMinutes();
+}
+
+function getSecondsUntilNextShiftStart(startStr) {
+  const now = new Date();
+  const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const startSec = parseHHMM(startStr, 360) * 60;
+  let diff = startSec - nowSec;
+  if (diff <= 0) diff += 24 * 3600;
+  return diff;
+}
+
+function formatCountdownVN(totalSec) {
+  const sec = Math.max(1, Math.floor(totalSec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const parts = [];
+  if (h > 0) parts.push(`${h} giờ`);
+  if (m > 0 || h > 0) parts.push(`${String(m).padStart(2, '0')} phút`);
+  parts.push(`${String(s).padStart(2, '0')} giây`);
+  return parts.join(' ');
 }
 
 function isShiftEnforced() {
@@ -229,7 +251,6 @@ function updateShiftGateUI() {
   const gate = document.getElementById('shiftGateModal');
   const checkoutChip = document.getElementById('btnStaffCheckout');
   const clockEl = document.getElementById('shiftGateClock');
-  const windowLabel = document.getElementById('shiftWindowLabel');
   const statusPill = document.getElementById('shiftGateStatusPill');
   const btnCheckIn = document.getElementById('btnShiftCheckIn');
   const bypassWrap = document.getElementById('shiftDemoBypassWrap');
@@ -241,11 +262,6 @@ function updateShiftGateUI() {
 
   const startStr = normalizeHHMM(state.config.shift_start, '06:00');
   const endStr = normalizeHHMM(state.config.shift_end, '12:00');
-  if (windowLabel) {
-    windowLabel.textContent = isShiftEnforced()
-      ? `Khung giờ ca bán: ${startStr} – ${endStr} (Tự động checkout lúc ${endStr})`
-      : `Đang mở ca linh hoạt (không giới hạn khung giờ ${startStr} – ${endStr})`;
-  }
   const briefShift = document.getElementById('briefShiftPill');
   if (briefShift) briefShift.textContent = `${startStr} – ${endStr}`;
 
@@ -272,17 +288,15 @@ function updateShiftGateUI() {
   gate.classList.add('open');
 
   const allowed = isWithinShiftHours();
+  btnCheckIn.textContent = 'Vào Ca';
   if (allowed) {
-    statusPill.innerHTML = isShiftEnforced()
-      ? `<span class="badge badge-done">Đang trong giờ mở ca — Có thể đăng nhập</span>`
-      : `<span class="badge badge-done">Đã mở đăng nhập tự do (Quản lý tắt giới hạn giờ)</span>`;
+    statusPill.innerHTML = `<span class="badge badge-done">Sẵn sàng đăng nhập</span>`;
     btnCheckIn.disabled = false;
-    btnCheckIn.textContent = 'Check-in vào ca & Đọc Checklist';
     bypassWrap.style.display = 'none';
   } else {
-    statusPill.innerHTML = `<span class="badge badge-danger">Ngoài giờ mở ca (${startStr} – ${endStr})</span>`;
+    const remainSec = getSecondsUntilNextShiftStart(startStr);
+    statusPill.innerHTML = `<span class="badge badge-danger">Đăng nhập lại sau ${formatCountdownVN(remainSec)}</span>`;
     btnCheckIn.disabled = true;
-    btnCheckIn.textContent = `Chỉ mở đăng nhập từ ${startStr} – ${endStr}`;
     bypassWrap.style.display = !api.isLive() ? 'block' : 'none';
   }
 }
@@ -317,7 +331,7 @@ async function performStaffCheckout(type = 'manual') {
   updateShiftGateUI();
 
   if (type === 'auto_12h') {
-    showToast(`Đã đến ${state.config.shift_end || '12:00'} — Hệ thống đã tự động Checkout kết thúc ca bán!`, { duration: 6000 });
+    showToast(`Đã đến ${normalizeHHMM(state.config.shift_end, '12:00')} — Hệ thống đã tự động Checkout kết thúc ca bán!`, { duration: 6000 });
   } else {
     showToast('Đã Checkout kết thúc ca bán. Cảm ơn bạn!');
   }
@@ -2430,7 +2444,9 @@ function bindEvents() {
     try {
       await api.updateConfig({
         user_pin: uPin || '1111', admin_pin: aPin,
-        shift_start: shiftStart, shift_end: shiftEnd, enforce_shift_hours: enforceShift
+        shift_start: shiftStart.replace(':', 'h'),
+        shift_end: shiftEnd.replace(':', 'h'),
+        enforce_shift_hours: enforceShift
       });
       await loadData(false);
       showToast(

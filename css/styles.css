@@ -2239,8 +2239,9 @@ body.role-admin .nav-item.admin-only { display: flex; }
 }
 .shift-gate-backdrop.open { display: flex; }
 .shift-gate-card { width: 100%; max-width: 420px; padding: 26px 22px; display: flex; flex-direction: column; gap: 15px; text-align: center; box-shadow: var(--shadow-lg); border-radius: 24px; }
-.shift-clock-box { background: var(--bg-subtle); border: 1px solid var(--border-hairline); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.shift-clock-box { background: var(--bg-subtle); border: 1px solid var(--border-hairline); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .shift-clock-time { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.shift-clock-box .badge { white-space: normal; text-align: center; justify-content: center; max-width: 100%; font-variant-numeric: tabular-nums; padding: 6px 12px; font-size: 0.78rem; }
 
 /* Checklist Scroll-to-Read */
 .checklist-progress-wrap { padding: 10px 20px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-hairline); display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
