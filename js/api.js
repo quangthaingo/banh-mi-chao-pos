@@ -1,17 +1,33 @@
 /**
- * API & Local Data Store Layer
- * - Tự động làm việc ở chế độ Live (Google Apps Script Web App -> Google Sheets)
- *   khi đã cấu hình GAS URL.
- * - Nếu chưa gắn GAS URL, chạy ở chế độ Demo LocalStorage với đầy đủ nghiệp vụ
- *   (bao gồm dữ liệu mẫu hôm qua âm 700k để thấy rõ cơ chế cộng dồn Điểm hòa vốn).
+ * API & Local Data Store Layer — Ốp La Chảo 27 POS
+ * - Hỗ trợ Live Google Apps Script Web App -> Google Sheets
+ * - Demo Mode (LocalStorage v2) có sẵn menu thực tế Ốp La Chảo 27, sơ đồ 10 bàn,
+ *   thời gian check-in/check-out khách và dữ liệu mẫu điểm hòa vốn.
  */
 
 const STORAGE_KEYS = {
   GAS_URL: 'bmc_pos_gas_url_v1',
-  DEMO_DB: 'bmc_pos_demo_db_v1',
+  DEMO_DB: 'bmc_pos_demo_db_v2',
   THEME: 'bmc_pos_theme_v1',
-  SESSION: 'bmc_pos_session_v1'
+  SESSION: 'bmc_pos_session_v1',
+  SHIFT: 'bmc_pos_staff_shift_v1'
 };
+
+/**
+ * Sơ đồ 10 bàn thực tế Ốp La Chảo 27 (2 dãy: sát tường Bàn Inox 1–5 & ngoài trời Bàn 6–10)
+ */
+export const TABLE_LAYOUT = [
+  { id: 'ban_1', name: 'Bàn 1', zone: 'wall', type: 'Bàn Inox' },
+  { id: 'ban_2', name: 'Bàn 2', zone: 'wall', type: 'Bàn Inox' },
+  { id: 'ban_3', name: 'Bàn 3', zone: 'wall', type: 'Bàn Inox' },
+  { id: 'ban_4', name: 'Bàn 4', zone: 'wall', type: 'Bàn Inox' },
+  { id: 'ban_5', name: 'Bàn 5', zone: 'wall', type: 'Bàn Inox' },
+  { id: 'ban_6', name: 'Bàn 6', zone: 'street', type: 'Bàn Nhựa Đỏ' },
+  { id: 'ban_7', name: 'Bàn 7', zone: 'street', type: 'Bàn Nhựa Đỏ' },
+  { id: 'ban_8', name: 'Bàn 8', zone: 'street', type: 'Bàn Nhựa Đỏ' },
+  { id: 'ban_9', name: 'Bàn 9', zone: 'street', type: 'Bàn Inox Ngoài' },
+  { id: 'ban_10', name: 'Bàn 10', zone: 'street', type: 'Bàn Inox Ngoài' }
+];
 
 export function getTodayStr(offsetDays = 0) {
   const d = new Date();
@@ -84,29 +100,56 @@ function createInitialDemoDB() {
   const now = Date.now();
   const isoAgo = (mins) => new Date(now - mins * 60000).toISOString();
 
+  // Menu chính thức của Ốp La Chảo 27
   const menu = [
+    {
+      id: 'chao_dac_biet',
+      name: 'Chảo Đặc Biệt',
+      category: 'main',
+      price: 38000,
+      description: '1 Trứng, Bò, 1 Viên Xíu Mại, Xúc Xích, Chả chiên, Pate, Salad dầu giấm, 1 Bánh mì',
+      badge: 'BEST SELLER',
+      image: 'assets/menu/chao_dac_biet.jpg',
+      active: true
+    },
+    {
+      id: 'chao_bo_tieu_den',
+      name: 'Chảo Bò Sốt Tiêu Đen',
+      category: 'main',
+      price: 38000,
+      description: '1 Trứng, Bò, 1 Viên Xíu Mại, Chả chiên, Pate, Salad dầu giấm, 1 Bánh mì',
+      badge: 'BEST SELLER',
+      image: 'assets/menu/chao_bo_tieu_den.jpg',
+      active: true
+    },
     {
       id: 'chao_1',
       name: 'Chảo 1',
       category: 'main',
-      price: 35000,
-      description: 'Trứng, pate gan, xíu mại, bánh mì nóng',
+      price: 33000,
+      description: '1 Trứng, 1 Viên Xíu Mại, Xúc Xích, Chả chiên, Pate, Salad dầu giấm, 1 Bánh mì',
+      badge: '',
+      image: 'assets/menu/chao_1.jpg',
       active: true
     },
     {
       id: 'chao_2',
       name: 'Chảo 2',
       category: 'main',
-      price: 45000,
-      description: 'Trứng, pate, xíu mại, xúc xích, phô mai, bánh mì',
+      price: 33000,
+      description: '1 Trứng, Bò, Pate, Salad dầu giấm, 1 Bánh mì',
+      badge: '',
+      image: 'assets/menu/chao_2.jpg',
       active: true
     },
     {
       id: 'chao_3',
       name: 'Chảo 3',
       category: 'main',
-      price: 55000,
-      description: 'Đặc biệt: Bò bít tết, trứng, pate, xíu mại, phô mai',
+      price: 28000,
+      description: '1 Trứng, 1 Xíu mại, Pate, 2 Chả chiên, Salad dầu giấm, 1 Bánh mì',
+      badge: '',
+      image: 'assets/menu/chao_3.jpg',
       active: true
     },
     {
@@ -114,7 +157,9 @@ function createInitialDemoDB() {
       name: 'Bánh mì thêm',
       category: 'addon',
       price: 5000,
-      description: 'Ổ bánh mì giòn nóng',
+      description: 'Ổ bánh mì nóng giòn',
+      badge: '',
+      image: '',
       active: true
     },
     {
@@ -122,19 +167,24 @@ function createInitialDemoDB() {
       name: 'Xíu mại thêm',
       category: 'addon',
       price: 10000,
-      description: 'Phần xíu mại sốt cà',
+      description: 'Viên xíu mại sốt cà chua',
+      badge: '',
+      image: '',
       active: true
     }
   ];
 
   const config = {
-    shop_name: 'Bánh Mì Chảo Quán',
-    shop_address: '123 Đường Ẩm Thực, TP. Hồ Chí Minh',
+    shop_name: 'Ốp La Chảo 27',
+    shop_address: 'Cà Mau',
     shop_phone: '0909 123 456',
     qr_image_url: '',
-    qr_note: 'Quét mã QR chuyển khoản đúng số tiền bill',
+    qr_note: 'Quét mã QR chuyển khoản đúng số tiền hóa đơn',
     user_pin: '1111',
-    admin_pin: '9999'
+    admin_pin: '9999',
+    shift_start: '06:00',
+    shift_end: '12:00',
+    enforce_shift_hours: 'true'
   };
 
   // Dữ liệu hôm qua: đi chợ 2.000.000đ, bán được 1.300.000đ => Âm 700.000đ chuyển sang hôm nay
@@ -158,21 +208,21 @@ function createInitialDemoDB() {
       unit: 'kg',
       unitPrice: 180000,
       totalCost: 1080000,
-      note: 'Chợ đầu mối',
+      note: 'Chợ sáng',
       createdAt: `${yesterday}T05:45:00+07:00`
     },
     {
       id: 'MC-Y3',
       date: yesterday,
-      itemName: 'Bánh mì, pate, xúc xích & rau gia vị',
+      itemName: 'Bánh mì, pate, chả chiên, xúc xích & salad',
       qty: 1,
       unit: 'lô',
       unitPrice: 500000,
       totalCost: 500000,
       note: 'Nguyên liệu phụ',
-      createdAt: `${yesterday}T06:00:00+07:00`
+      createdAt: `${yesterday}T05:55:00+07:00`
     },
-    // Hôm nay đi chợ: 1.500.000đ -> Base hòa vốn hôm nay = 700k + 1tr5 = 2.200.000đ
+    // Hôm nay đi chợ 1.500.000đ -> Base hòa vốn hôm nay = 700k + 1tr5 = 2.200.000đ
     {
       id: 'MC-T1',
       date: today,
@@ -187,7 +237,7 @@ function createInitialDemoDB() {
     {
       id: 'MC-T2',
       date: today,
-      itemName: 'Thịt heo làm xíu mại & bò',
+      itemName: 'Thịt bò & thịt xíu mại',
       qty: 4.5,
       unit: 'kg',
       unitPrice: 170000,
@@ -209,7 +259,7 @@ function createInitialDemoDB() {
     {
       id: 'MC-T4',
       date: today,
-      itemName: 'Pate, bơ, hành ngò, tương ớt',
+      itemName: 'Salad, dưa leo, pate, chả chiên, gia vị',
       qty: 1,
       unit: 'phần',
       unitPrice: 140000,
@@ -225,14 +275,17 @@ function createInitialDemoDB() {
       id: 'B-Y01',
       queueNo: 1,
       date: yesterday,
-      createdAt: `${yesterday}T08:15:00+07:00`,
+      createdAt: `${yesterday}T07:10:00+07:00`,
+      tableId: 'ban_1',
       tableName: 'Tổng ca sáng hôm qua',
       items: [
-        { itemId: 'chao_1', name: 'Chảo 1', category: 'main', eggStyle: 'Ốp la', qty: 14, unitPrice: 35000 },
-        { itemId: 'chao_2', name: 'Chảo 2', category: 'main', eggStyle: 'Chín kỹ', qty: 10, unitPrice: 45000 },
-        { itemId: 'chao_3', name: 'Chảo 3', category: 'main', eggStyle: 'Ốp la', qty: 5, unitPrice: 55000 },
-        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 7, unitPrice: 5000 },
-        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 5, unitPrice: 10000 }
+        { itemId: 'chao_dac_biet', name: 'Chảo Đặc Biệt', category: 'main', eggStyle: 'Ốp la', qty: 10, unitPrice: 38000 },
+        { itemId: 'chao_bo_tieu_den', name: 'Chảo Bò Sốt Tiêu Đen', category: 'main', eggStyle: 'Ốp la', qty: 8, unitPrice: 38000 },
+        { itemId: 'chao_1', name: 'Chảo 1', category: 'main', eggStyle: 'Chín kỹ', qty: 8, unitPrice: 33000 },
+        { itemId: 'chao_2', name: 'Chảo 2', category: 'main', eggStyle: 'Ốp la', qty: 6, unitPrice: 33000 },
+        { itemId: 'chao_3', name: 'Chảo 3', category: 'main', eggStyle: 'Chín kỹ', qty: 4, unitPrice: 28000 },
+        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 4, unitPrice: 5000 },
+        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 2, unitPrice: 10000 }
       ],
       note: '',
       total: 1300000,
@@ -240,86 +293,104 @@ function createInitialDemoDB() {
       paymentStatus: 'paid',
       paymentMethod: 'cash',
       createdBy: 'Nhân viên',
-      updatedAt: `${yesterday}T11:30:00+07:00`
+      checkInAt: `${yesterday}T07:10:00+07:00`,
+      checkOutAt: `${yesterday}T07:38:00+07:00`,
+      serviceDurationMin: 28,
+      updatedAt: `${yesterday}T07:38:00+07:00`
     }
   ];
 
-  // Bill hôm nay đang hoạt động (4 đơn mẫu theo đúng thứ tự hàng đợi)
+  // Bill hôm nay (mô phỏng 1 bàn đã thanh toán xong, 2 bàn đang ngồi ăn, 1 đơn mang về)
   const codePrefix = today.replace(/-/g, '').slice(2);
   const todayBills = [
     {
       id: `B${codePrefix}-01`,
       queueNo: 1,
       date: today,
-      createdAt: isoAgo(38),
+      createdAt: isoAgo(52),
+      tableId: 'ban_2',
       tableName: 'Bàn 2',
       items: [
-        { itemId: 'chao_2', name: 'Chảo 2', category: 'main', eggStyle: 'Ốp la', qty: 2, unitPrice: 45000 },
+        { itemId: 'chao_dac_biet', name: 'Chảo Đặc Biệt', category: 'main', eggStyle: 'Ốp la', qty: 2, unitPrice: 38000 },
         { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 1, unitPrice: 5000 }
       ],
       note: 'Ít hành, thêm tương ớt',
-      total: 95000,
+      total: 81000,
       kitchenStatus: 'done',
       paymentStatus: 'paid',
       paymentMethod: 'qr',
       createdBy: 'Nhân viên',
-      updatedAt: isoAgo(25)
+      checkInAt: isoAgo(52),
+      checkOutAt: isoAgo(24),
+      serviceDurationMin: 28,
+      updatedAt: isoAgo(24)
     },
     {
       id: `B${codePrefix}-02`,
       queueNo: 2,
       date: today,
       createdAt: isoAgo(22),
-      tableName: 'Bàn 4',
+      tableId: 'ban_1',
+      tableName: 'Bàn 1',
       items: [
-        { itemId: 'chao_3', name: 'Chảo 3', category: 'main', eggStyle: 'Chín kỹ', qty: 2, unitPrice: 55000 },
-        { itemId: 'chao_1', name: 'Chảo 1', category: 'main', eggStyle: 'Ốp la', qty: 1, unitPrice: 35000 },
-        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 2, unitPrice: 10000 }
+        { itemId: 'chao_bo_tieu_den', name: 'Chảo Bò Sốt Tiêu Đen', category: 'main', eggStyle: 'Ốp la', qty: 2, unitPrice: 38000 },
+        { itemId: 'chao_1', name: 'Chảo 1', category: 'main', eggStyle: 'Chín kỹ', qty: 1, unitPrice: 33000 },
+        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 1, unitPrice: 10000 }
       ],
       note: 'Bò làm chín vừa',
-      total: 165000,
+      total: 119000,
       kitchenStatus: 'cooking',
       paymentStatus: 'unpaid',
       paymentMethod: '',
       createdBy: 'Nhân viên',
+      checkInAt: isoAgo(22),
+      checkOutAt: '',
+      serviceDurationMin: null,
       updatedAt: isoAgo(12)
     },
     {
       id: `B${codePrefix}-03`,
       queueNo: 3,
       date: today,
-      createdAt: isoAgo(9),
-      tableName: 'Mang về — Anh Minh',
+      createdAt: isoAgo(11),
+      tableId: 'ban_6',
+      tableName: 'Bàn 6',
       items: [
-        { itemId: 'chao_1', name: 'Chảo 1', category: 'main', eggStyle: 'Chín kỹ', qty: 2, unitPrice: 35000 },
+        { itemId: 'chao_2', name: 'Chảo 2', category: 'main', eggStyle: 'Ốp la', qty: 1, unitPrice: 33000 },
+        { itemId: 'chao_3', name: 'Chảo 3', category: 'main', eggStyle: 'Chín kỹ', qty: 1, unitPrice: 28000 },
         { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 2, unitPrice: 5000 }
       ],
-      note: 'Để bánh mì riêng',
-      total: 80000,
+      note: '',
+      total: 71000,
       kitchenStatus: 'pending',
       paymentStatus: 'unpaid',
       paymentMethod: '',
       createdBy: 'Nhân viên',
-      updatedAt: isoAgo(9)
+      checkInAt: isoAgo(11),
+      checkOutAt: '',
+      serviceDurationMin: null,
+      updatedAt: isoAgo(11)
     },
     {
       id: `B${codePrefix}-04`,
       queueNo: 4,
       date: today,
-      createdAt: isoAgo(3),
-      tableName: 'Bàn 1',
+      createdAt: isoAgo(4),
+      tableId: 'mang_ve',
+      tableName: 'Mang về — Anh Minh',
       items: [
-        { itemId: 'chao_2', name: 'Chảo 2', category: 'main', eggStyle: 'Ốp la', qty: 1, unitPrice: 45000 },
-        { itemId: 'chao_3', name: 'Chảo 3', category: 'main', eggStyle: 'Ốp la', qty: 1, unitPrice: 55000 },
-        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 1, unitPrice: 10000 }
+        { itemId: 'chao_dac_biet', name: 'Chảo Đặc Biệt', category: 'main', eggStyle: 'Chín kỹ', qty: 1, unitPrice: 38000 }
       ],
-      note: '',
-      total: 110000,
+      note: 'Để bánh mì riêng',
+      total: 38000,
       kitchenStatus: 'pending',
       paymentStatus: 'unpaid',
       paymentMethod: '',
       createdBy: 'Nhân viên',
-      updatedAt: isoAgo(3)
+      checkInAt: isoAgo(4),
+      checkOutAt: '',
+      serviceDurationMin: null,
+      updatedAt: isoAgo(4)
     }
   ];
 
@@ -327,7 +398,8 @@ function createInitialDemoDB() {
     menu,
     config,
     bills: [...yesterdayBills, ...todayBills],
-    marketItems
+    marketItems,
+    shifts: []
   };
 }
 
@@ -357,26 +429,36 @@ export const api = {
 
   setGasUrl(url) {
     const clean = (url || '').trim();
-    if (clean) {
-      localStorage.setItem(STORAGE_KEYS.GAS_URL, clean);
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.GAS_URL);
-    }
+    if (clean) localStorage.setItem(STORAGE_KEYS.GAS_URL, clean);
+    else localStorage.removeItem(STORAGE_KEYS.GAS_URL);
   },
 
   isLive() {
     return Boolean(this.getGasUrl());
   },
 
+  getSavedShift() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.SHIFT);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  saveShiftLocal(shiftObj) {
+    if (shiftObj) localStorage.setItem(STORAGE_KEYS.SHIFT, JSON.stringify(shiftObj));
+    else localStorage.removeItem(STORAGE_KEYS.SHIFT);
+  },
+
   resetDemoData(empty = false) {
+    const base = createInitialDemoDB();
     if (empty) {
-      const base = createInitialDemoDB();
       base.bills = [];
       base.marketItems = [];
-      saveDemoDB(base);
-      return;
+      base.shifts = [];
     }
-    saveDemoDB(createInitialDemoDB());
+    saveDemoDB(base);
   },
 
   async ping(urlOverride) {
@@ -441,9 +523,8 @@ export const api = {
   },
 
   async createBill(payload) {
-    if (this.isLive()) {
-      return this._postLive('createBill', payload);
-    }
+    if (this.isLive()) return this._postLive('createBill', payload);
+
     const db = loadDemoDB();
     const dateStr = payload.date || getTodayStr(0);
     const sameDay = db.bills.filter((b) => b.date === dateStr);
@@ -463,6 +544,7 @@ export const api = {
       queueNo,
       date: dateStr,
       createdAt: nowIso,
+      tableId: payload.tableId || 'mang_ve',
       tableName: payload.tableName || `Khách #${pad2(queueNo)}`,
       items: payload.items || [],
       note: payload.note || '',
@@ -471,6 +553,9 @@ export const api = {
       paymentStatus: payload.paymentStatus || 'unpaid',
       paymentMethod: payload.paymentMethod || '',
       createdBy: payload.createdBy || 'Nhân viên',
+      checkInAt: payload.checkInAt || nowIso,
+      checkOutAt: '',
+      serviceDurationMin: null,
       updatedAt: nowIso
     };
 
@@ -479,10 +564,36 @@ export const api = {
     return { ok: true, bill };
   },
 
-  async updateBillStatus(id, kitchenStatus) {
+  async addItemsToBill(billId, newItems, extraNote = '') {
     if (this.isLive()) {
-      return this._postLive('updateBillStatus', { id, kitchenStatus });
+      return this._postLive('addItemsToBill', { id: billId, items: newItems, note: extraNote });
     }
+
+    const db = loadDemoDB();
+    const bill = db.bills.find((b) => b.id === billId);
+    if (!bill) throw new Error('Không tìm thấy bill đang phục vụ');
+
+    const nowIso = new Date().toISOString();
+    const tagged = (newItems || []).map((it) => ({
+      ...it,
+      isAddonOrder: true,
+      addedAt: nowIso
+    }));
+
+    bill.items = [...(bill.items || []), ...tagged];
+    bill.total = bill.items.reduce((s, it) => s + (Number(it.unitPrice) || 0) * (Number(it.qty) || 0), 0);
+    if (extraNote) {
+      bill.note = bill.note ? `${bill.note} | Gọi thêm: ${extraNote}` : `Gọi thêm: ${extraNote}`;
+    }
+    // Bật lại trạng thái pending để bếp nhận biết có món gọi thêm
+    bill.kitchenStatus = 'pending';
+    bill.updatedAt = nowIso;
+    saveDemoDB(db);
+    return { ok: true, bill };
+  },
+
+  async updateBillStatus(id, kitchenStatus) {
+    if (this.isLive()) return this._postLive('updateBillStatus', { id, kitchenStatus });
     const db = loadDemoDB();
     const bill = db.bills.find((b) => b.id === id);
     if (!bill) throw new Error('Không tìm thấy bill');
@@ -493,37 +604,49 @@ export const api = {
   },
 
   async payBill(id, paymentMethod) {
-    if (this.isLive()) {
-      return this._postLive('payBill', { id, paymentMethod });
-    }
+    if (this.isLive()) return this._postLive('payBill', { id, paymentMethod });
     const db = loadDemoDB();
     const bill = db.bills.find((b) => b.id === id);
     if (!bill) throw new Error('Không tìm thấy bill');
+    const nowIso = new Date().toISOString();
+    const checkIn = bill.checkInAt || bill.createdAt || nowIso;
+    const checkOut = bill.checkOutAt || nowIso;
+    const durationMin = Math.max(1, Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 60000));
+
     bill.paymentStatus = 'paid';
     bill.paymentMethod = paymentMethod;
-    bill.updatedAt = new Date().toISOString();
+    bill.checkOutAt = checkOut;
+    bill.serviceDurationMin = durationMin;
+    bill.updatedAt = nowIso;
     saveDemoDB(db);
-    return { ok: true, id, paymentStatus: 'paid', paymentMethod };
+    return { ok: true, id, paymentStatus: 'paid', paymentMethod, checkOutAt: checkOut, serviceDurationMin: durationMin };
   },
 
-  async cancelBill(id) {
-    if (this.isLive()) {
-      return this._postLive('cancelBill', { id });
-    }
+  async staffCheckIn(payload) {
+    if (this.isLive()) return this._postLive('staffCheckIn', payload);
     const db = loadDemoDB();
-    const bill = db.bills.find((b) => b.id === id);
-    if (bill) {
-      bill.kitchenStatus = 'cancelled';
-      bill.updatedAt = new Date().toISOString();
+    const id = payload.id || 'SH-' + Date.now();
+    db.shifts = db.shifts || [];
+    db.shifts.push({ ...payload, id, checkOutAt: '', checkOutType: '' });
+    saveDemoDB(db);
+    return { ok: true, shiftId: id, checkInAt: payload.checkInAt };
+  },
+
+  async staffCheckOut(payload) {
+    if (this.isLive()) return this._postLive('staffCheckOut', payload);
+    const db = loadDemoDB();
+    db.shifts = db.shifts || [];
+    const found = db.shifts.find((s) => s.id === payload.shiftId);
+    if (found) {
+      found.checkOutAt = payload.checkOutAt || new Date().toISOString();
+      found.checkOutType = payload.checkOutType || 'manual';
       saveDemoDB(db);
     }
-    return { ok: true, id };
+    return { ok: true };
   },
 
   async addMarketItem(payload) {
-    if (this.isLive()) {
-      return this._postLive('addMarketItem', payload);
-    }
+    if (this.isLive()) return this._postLive('addMarketItem', payload);
     const db = loadDemoDB();
     const item = {
       id: 'MC-' + Date.now(),
@@ -542,9 +665,7 @@ export const api = {
   },
 
   async deleteMarketItem(id) {
-    if (this.isLive()) {
-      return this._postLive('deleteMarketItem', { id });
-    }
+    if (this.isLive()) return this._postLive('deleteMarketItem', { id });
     const db = loadDemoDB();
     db.marketItems = db.marketItems.filter((m) => m.id !== id);
     saveDemoDB(db);
@@ -552,9 +673,7 @@ export const api = {
   },
 
   async updateMenu(menu) {
-    if (this.isLive()) {
-      return this._postLive('updateMenu', { menu });
-    }
+    if (this.isLive()) return this._postLive('updateMenu', { menu });
     const db = loadDemoDB();
     db.menu = menu;
     saveDemoDB(db);
@@ -562,9 +681,7 @@ export const api = {
   },
 
   async updateConfig(patch) {
-    if (this.isLive()) {
-      return this._postLive('updateConfig', patch);
-    }
+    if (this.isLive()) return this._postLive('updateConfig', patch);
     const db = loadDemoDB();
     db.config = { ...db.config, ...patch };
     saveDemoDB(db);

@@ -1,7 +1,7 @@
 {
-  "name": "Bánh Mì Chảo POS",
-  "short_name": "Chảo POS",
-  "description": "Ứng dụng quản lý bán hàng Bánh Mì Chảo tối ưu cho điện thoại & máy tính bảng",
+  "name": "Ốp La Chảo 27 POS",
+  "short_name": "Chảo 27 POS",
+  "description": "Ứng dụng quản lý bán hàng Ốp La Chảo 27 — Sơ đồ bàn, Order nhanh, Check-in/Check-out & đồng bộ Google Sheets",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#FAF9F6",

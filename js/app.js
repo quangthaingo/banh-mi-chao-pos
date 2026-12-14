@@ -3,7 +3,8 @@ import {
   computeBreakEven,
   formatMoney,
   formatSignedMoney,
-  getTodayStr
+  getTodayStr,
+  TABLE_LAYOUT
 } from './api.js';
 import { exportBillToPdf, printBillReceipt } from './pdf.js';
 
@@ -12,28 +13,35 @@ import { exportBillToPdf, printBillReceipt } from './pdf.js';
  * ========================================================================== */
 const state = {
   role: 'user', // 'user' | 'admin'
-  activeView: 'order',
+  activeView: 'tables', // 'tables' | 'order' | 'bills' | 'market' | 'analytics' | 'settings'
   today: getTodayStr(0),
   marketDate: getTodayStr(0),
-  statsRange: 'today', // 'today' | 'yesterday' | '7d' | 'all'
-  billFilter: 'all', // 'all' | 'pending' | 'cooking' | 'done'
+  statsRange: 'today',
+  billFilter: 'all',
   menu: [],
   config: {},
-  bills: [], // today's active bills
-  allBills: [], // all active bills across dates
-  marketItems: [], // all market items across dates
+  bills: [],
+  allBills: [],
+  marketItems: [],
   breakeven: null,
-  cart: [], // [{ key, itemId, name, category, eggStyle, unitPrice, qty }]
-  orderTable: 'Bàn 1',
+  cart: [],
+  selectedTableId: 'ban_1',
+  selectedTableName: 'Bàn 1',
+  takeawayCustomerName: '',
   orderNote: '',
   checkoutBillId: null,
-  checkoutMethod: 'cash', // 'cash' | 'qr'
+  checkoutMethod: 'cash',
   cashReceived: 0,
   pinTargetRole: 'user',
   pinBuffer: '',
   pendingQrDataUrl: null,
+  // Staff shift session
+  activeShift: null, // { shiftId, date, staffName, checkInAt, checklistAckAt, demoBypass }
+  checklistMandatory: false,
+  checklistScrolledToEnd: false,
   syncing: false,
-  pollTimer: null
+  pollTimer: null,
+  shiftTimer: null
 };
 
 /* ============================================================================
@@ -50,11 +58,11 @@ function escapeHtml(str) {
 function timeAgoVN(isoStr) {
   if (!isoStr) return '';
   const diffMin = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 60000));
-  if (diffMin < 1) return 'Vừa xong';
-  if (diffMin < 60) return `${diffMin} phút trước`;
+  if (diffMin < 1) return 'Vừa vào';
+  if (diffMin < 60) return `${diffMin} phút`;
   const hrs = Math.floor(diffMin / 60);
   const rem = diffMin % 60;
-  return rem ? `${hrs}g ${rem}p trước` : `${hrs} giờ trước`;
+  return rem ? `${hrs}g ${rem}p` : `${hrs} giờ`;
 }
 
 function formatClock(isoStr) {
@@ -73,6 +81,26 @@ function formatDateVN(dateStr) {
   if (!dateStr) return '';
   const [y, m, d] = dateStr.split('-');
   return `${d}/${m}/${y}`;
+}
+
+function parseHHMM(hhmm, fallbackMin) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim());
+  if (!m) return fallbackMin;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function getNowMinutes() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+function isWithinShiftHours() {
+  const enforce = String(state.config.enforce_shift_hours ?? 'true') !== 'false';
+  if (!enforce) return true;
+  const startMin = parseHHMM(state.config.shift_start || '06:00', 360);
+  const endMin = parseHHMM(state.config.shift_end || '12:00', 720);
+  const nowMin = getNowMinutes();
+  return nowMin >= startMin && nowMin < endMin;
 }
 
 function showToast(message, options = {}) {
@@ -95,7 +123,7 @@ function showToast(message, options = {}) {
   container.appendChild(el);
   setTimeout(() => {
     if (el.parentNode) el.remove();
-  }, options.duration || 3600);
+  }, options.duration || 3800);
 }
 
 function openModal(id) {
@@ -113,6 +141,220 @@ function setSyncIndicator(mode, label) {
   const text = document.getElementById('syncStatusText');
   dot.className = 'sync-dot ' + mode;
   text.textContent = label;
+}
+
+/* ============================================================================
+ * TABLE OCCUPANCY HELPERS
+ * ========================================================================== */
+function getActiveBillForTable(tableId) {
+  if (!tableId || tableId === 'mang_ve') return null;
+  // Bàn đang có khách = có bill hôm nay của bàn đó và CHƯA thanh toán (paymentStatus !== 'paid')
+  const matches = state.bills.filter(
+    (b) => b.tableId === tableId && b.kitchenStatus !== 'cancelled' && b.paymentStatus !== 'paid'
+  );
+  if (!matches.length) return null;
+  return matches[matches.length - 1];
+}
+
+function getOccupiedTableMap() {
+  const map = {};
+  TABLE_LAYOUT.forEach((t) => {
+    const active = getActiveBillForTable(t.id);
+    if (active) map[t.id] = active;
+  });
+  return map;
+}
+
+/* ============================================================================
+ * STAFF SHIFT GATE (06:00 - 12:00) & SCROLL-TO-READ CHECKLIST
+ * ========================================================================== */
+function loadSavedShift() {
+  const saved = api.getSavedShift();
+  if (saved && saved.date === getTodayStr(0) && !saved.checkedOut) {
+    state.activeShift = saved;
+  } else {
+    state.activeShift = null;
+  }
+}
+
+function updateShiftGateUI() {
+  const gate = document.getElementById('shiftGateModal');
+  const checkoutChip = document.getElementById('btnStaffCheckout');
+  const clockEl = document.getElementById('shiftGateClock');
+  const windowLabel = document.getElementById('shiftWindowLabel');
+  const statusPill = document.getElementById('shiftGateStatusPill');
+  const btnCheckIn = document.getElementById('btnShiftCheckIn');
+  const bypassWrap = document.getElementById('shiftDemoBypassWrap');
+
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  if (clockEl) clockEl.textContent = timeStr;
+
+  const startStr = state.config.shift_start || '06:00';
+  const endStr = state.config.shift_end || '12:00';
+  if (windowLabel) {
+    windowLabel.textContent = `Khung giờ ca bán: ${startStr} – ${endStr} (Tự động checkout lúc ${endStr})`;
+  }
+
+  // Nếu đang ở quyền Admin -> không bị khóa bởi Shift Gate
+  if (state.role === 'admin') {
+    gate.classList.remove('open');
+    checkoutChip.style.display = 'none';
+    return;
+  }
+
+  // Kiểm tra tự động checkout lúc 12:00 nếu nhân viên đang trong ca thật (không phải demoBypass)
+  if (state.activeShift) {
+    const enforce = String(state.config.enforce_shift_hours ?? 'true') !== 'false';
+    const endMin = parseHHMM(endStr, 720);
+    if (enforce && !state.activeShift.demoBypass && getNowMinutes() >= endMin) {
+      performStaffCheckout('auto_12h');
+      return;
+    }
+
+    gate.classList.remove('open');
+    checkoutChip.style.display = 'inline-flex';
+    document.getElementById('shiftClockBadge').textContent = `Vào ${formatClock(state.activeShift.checkInAt)}`;
+    return;
+  }
+
+  // Chưa vào ca -> mở Shift Gate
+  checkoutChip.style.display = 'none';
+  gate.classList.add('open');
+
+  const allowed = isWithinShiftHours();
+  if (allowed) {
+    statusPill.innerHTML = `<span class="badge badge-done">Đang trong giờ mở ca — Có thể đăng nhập</span>`;
+    btnCheckIn.disabled = false;
+    btnCheckIn.textContent = 'Check-in vào ca & Đọc Checklist';
+    bypassWrap.style.display = 'none';
+  } else {
+    statusPill.innerHTML = `<span class="badge badge-danger">Ngoài giờ mở ca (${startStr} – ${endStr})</span>`;
+    btnCheckIn.disabled = true;
+    btnCheckIn.textContent = `Chỉ mở đăng nhập từ ${startStr} – ${endStr}`;
+    // Hiện nút vào ca thử khi đang ở chế độ Demo (chưa kết nối Google Sheet)
+    bypassWrap.style.display = !api.isLive() ? 'block' : 'none';
+  }
+}
+
+async function beginStaffCheckIn(demoBypass = false) {
+  const staffName = (document.getElementById('staffNameInput').value || '').trim() || 'Nhân viên phục vụ';
+  const nowIso = new Date().toISOString();
+  const shiftObj = {
+    shiftId: 'SH-' + Date.now(),
+    date: getTodayStr(0),
+    staffName,
+    checkInAt: nowIso,
+    checklistAckAt: '',
+    demoBypass: Boolean(demoBypass),
+    checkedOut: false
+  };
+
+  state.activeShift = shiftObj;
+  // Đóng gate và mở bắt buộc Checklist cuộn đọc hết
+  document.getElementById('shiftGateModal').classList.remove('open');
+  openChecklistModal(true);
+}
+
+async function performStaffCheckout(type = 'manual') {
+  const prev = state.activeShift;
+  state.activeShift = null;
+  api.saveShiftLocal(null);
+
+  if (prev) {
+    try {
+      await api.staffCheckOut({
+        shiftId: prev.shiftId,
+        checkOutAt: new Date().toISOString(),
+        checkOutType: type
+      });
+    } catch (e) {}
+  }
+
+  closeModal('checklistModal');
+  updateShiftGateUI();
+
+  if (type === 'auto_12h') {
+    showToast(`Đã đến ${state.config.shift_end || '12:00'} — Hệ thống đã tự động Checkout kết thúc ca bán!`, { duration: 6000 });
+  } else {
+    showToast('Đã Checkout kết thúc ca bán. Cảm ơn bạn!');
+  }
+}
+
+function openChecklistModal(mandatory = false) {
+  state.checklistMandatory = mandatory;
+  state.checklistScrolledToEnd = !mandatory;
+
+  const headerClose = document.getElementById('btnCloseChecklistHeader');
+  headerClose.style.display = mandatory ? 'none' : 'inline-flex';
+
+  const scrollBody = document.getElementById('checklistScrollBody');
+  scrollBody.scrollTop = 0;
+
+  updateChecklistScrollState();
+  openModal('checklistModal');
+}
+
+function updateChecklistScrollState() {
+  const el = document.getElementById('checklistScrollBody');
+  const btn = document.getElementById('btnAckChecklist');
+  const bar = document.getElementById('checklistProgressBar');
+  const pctEl = document.getElementById('checklistProgressPct');
+  const labelEl = document.getElementById('checklistProgressLabel');
+
+  const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+  const ratio = Math.min(1, Math.max(0, el.scrollTop / maxScroll));
+  const pct = Math.round(ratio * 100);
+
+  if (pct >= 96 || el.scrollHeight <= el.clientHeight + 8) {
+    state.checklistScrolledToEnd = true;
+  }
+
+  const displayPct = state.checklistScrolledToEnd ? 100 : pct;
+  bar.style.width = `${displayPct}%`;
+  bar.classList.toggle('reached', state.checklistScrolledToEnd);
+  pctEl.textContent = `${displayPct}%`;
+
+  if (state.checklistScrolledToEnd) {
+    labelEl.textContent = 'Bạn đã đọc hết quy trình vận hành ca bán';
+    btn.disabled = false;
+    btn.textContent = state.checklistMandatory ? '✓ Đã rõ — Bắt đầu ca bán' : '✓ Đã rõ';
+  } else {
+    labelEl.textContent = 'Vui lòng kéo từ trên xuống đọc hết quy trình';
+    btn.disabled = true;
+    btn.textContent = `Kéo xuống cuối để đọc hết (${displayPct}%)`;
+  }
+}
+
+async function acknowledgeChecklist() {
+  if (!state.checklistScrolledToEnd) return;
+  const nowIso = new Date().toISOString();
+
+  if (state.checklistMandatory && state.activeShift) {
+    state.activeShift.checklistAckAt = nowIso;
+    api.saveShiftLocal(state.activeShift);
+    try {
+      await api.staffCheckIn({
+        id: state.activeShift.shiftId,
+        date: state.activeShift.date,
+        staffName: state.activeShift.staffName,
+        checkInAt: state.activeShift.checkInAt,
+        checklistAckAt: nowIso
+      });
+    } catch (e) {}
+    showToast(`Chào ${state.activeShift.staffName}! Chúc một ca bán thật tốt.`);
+  }
+
+  state.checklistMandatory = false;
+  closeModal('checklistModal');
+  updateShiftGateUI();
+}
+
+function startShiftClockLoop() {
+  if (state.shiftTimer) clearInterval(state.shiftTimer);
+  state.shiftTimer = setInterval(() => {
+    updateShiftGateUI();
+  }, 1000);
 }
 
 /* ============================================================================
@@ -144,12 +386,11 @@ async function loadData(silent = false) {
     }
 
     renderAll();
+    updateShiftGateUI();
   } catch (err) {
     console.error(err);
     setSyncIndicator('error', 'Lỗi kết nối Google Sheet');
-    if (!silent) {
-      showToast(`Không tải được dữ liệu: ${err.message}`);
-    }
+    if (!silent) showToast(`Không tải được dữ liệu: ${err.message}`);
   } finally {
     state.syncing = false;
     if (btnRefresh) btnRefresh.classList.remove('spinning');
@@ -159,10 +400,8 @@ async function loadData(silent = false) {
 function startPolling() {
   if (state.pollTimer) clearInterval(state.pollTimer);
   state.pollTimer = setInterval(() => {
-    if (!api.isLive()) return;
-    if (document.hidden) return;
-    const anyModalOpen = document.querySelector('.modal-backdrop.open');
-    if (anyModalOpen) return;
+    if (!api.isLive() || document.hidden) return;
+    if (document.querySelector('.modal-backdrop.open')) return;
     loadData(true);
   }, 10000);
 }
@@ -181,19 +420,18 @@ function applyRole(role) {
   label.textContent = state.role === 'admin' ? 'Quản lý' : 'Nhân viên';
 
   const adminHint = document.getElementById('adminQueueHint');
-  if (adminHint) {
-    adminHint.style.display = state.role === 'admin' ? 'block' : 'none';
-  }
+  if (adminHint) adminHint.style.display = state.role === 'admin' ? 'block' : 'none';
 
   localStorage.setItem('bmc_pos_session_v1', state.role);
 
-  // Nếu đang ở tab Admin mà chuyển về User -> quay lại tab Order
   const adminViews = ['market', 'analytics', 'settings'];
   if (state.role !== 'admin' && adminViews.includes(state.activeView)) {
-    switchView('order');
+    switchView('tables');
   } else {
     renderBills();
   }
+
+  updateShiftGateUI();
 }
 
 function switchView(viewName) {
@@ -209,11 +447,19 @@ function switchView(viewName) {
   });
 
   document.querySelectorAll('[data-view]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
+    if (btn.classList.contains('tablet-tab') || btn.classList.contains('nav-item')) {
+      btn.classList.toggle('active', btn.dataset.view === viewName);
+    }
   });
 
   updateMobileCartBar();
 
+  if (viewName === 'tables') renderTables();
+  if (viewName === 'order') {
+    renderOrderTableChips();
+    renderMenu();
+    renderCartPanels();
+  }
   if (viewName === 'bills') renderBills();
   if (viewName === 'market') renderMarket();
   if (viewName === 'analytics') renderAnalytics();
@@ -223,8 +469,219 @@ function switchView(viewName) {
 }
 
 /* ============================================================================
- * VIEW 1: ORDER & CART LOGIC
+ * VIEW 0: SƠ ĐỒ BÀN (TABLE FLOOR PLAN)
  * ========================================================================== */
+function renderTables() {
+  const occMap = getOccupiedTableMap();
+  const occupiedCount = Object.keys(occMap).length;
+  const freeCount = TABLE_LAYOUT.length - occupiedCount;
+
+  document.getElementById('cntTablesFree').textContent = freeCount;
+  document.getElementById('cntTablesOccupied').textContent = occupiedCount;
+  document.getElementById('tabletOccupiedTablesCount').textContent = occupiedCount;
+
+  const mobileBadge = document.getElementById('mobileOccupiedTablesBadge');
+  mobileBadge.textContent = occupiedCount;
+  mobileBadge.style.display = occupiedCount > 0 ? 'inline-flex' : 'none';
+
+  const renderTile = (t) => {
+    const bill = occMap[t.id];
+    if (bill) {
+      const itemCount = (bill.items || []).reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      const st = statusMeta(bill.kitchenStatus);
+      return `
+        <button type="button" class="table-tile occupied" data-table-tile="${t.id}">
+          <div class="table-tile-top">
+            <div>
+              <div class="table-tile-name">${escapeHtml(t.name)}</div>
+              <div class="table-type-tag">${escapeHtml(t.type)}</div>
+            </div>
+            <span class="badge badge-accent">Đang có khách</span>
+          </div>
+          <div class="table-tile-body">
+            <div class="table-tile-amount">${formatMoney(bill.total)}</div>
+            <div class="table-tile-meta">
+              <span>Vào ${formatClock(bill.checkInAt || bill.createdAt)} (${timeAgoVN(bill.checkInAt || bill.createdAt)})</span>
+            </div>
+            <div class="table-tile-meta" style="margin-top:2px;">
+              <span class="badge ${st.cls}" style="font-size:0.66rem;padding:2px 7px;">${st.label}</span>
+              <span>· ${itemCount} món</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }
+
+    return `
+      <button type="button" class="table-tile free" data-table-tile="${t.id}">
+        <div class="table-tile-top">
+          <div>
+            <div class="table-tile-name">${escapeHtml(t.name)}</div>
+            <div class="table-type-tag">${escapeHtml(t.type)}</div>
+          </div>
+          <span class="badge badge-done">Trống</span>
+        </div>
+        <div class="table-tile-body">
+          <div class="table-tile-meta">Chạm để mở bàn &amp; Order mới</div>
+        </div>
+      </button>
+    `;
+  };
+
+  document.getElementById('floorZoneWall').innerHTML = TABLE_LAYOUT
+    .filter((t) => t.zone === 'wall')
+    .map(renderTile)
+    .join('');
+
+  document.getElementById('floorZoneStreet').innerHTML = TABLE_LAYOUT
+    .filter((t) => t.zone === 'street')
+    .map(renderTile)
+    .join('');
+
+  const activeTakeaways = state.bills.filter(
+    (b) => b.tableId === 'mang_ve' && b.kitchenStatus !== 'cancelled' && b.paymentStatus !== 'paid'
+  );
+  document.getElementById('takeawayActiveSummary').textContent = activeTakeaways.length
+    ? `Hiện có ${activeTakeaways.length} đơn mang về chưa thanh toán`
+    : 'Đặt đơn mang về không chiếm bàn trên sơ đồ';
+}
+
+function handleTableTileClick(tableId) {
+  const tableInfo = TABLE_LAYOUT.find((t) => t.id === tableId);
+  if (!tableInfo) return;
+
+  const activeBill = getActiveBillForTable(tableId);
+  if (!activeBill) {
+    // Bàn trống -> chọn bàn đó và chuyển thẳng sang màn hình Order
+    selectOrderTable(tableInfo.id, tableInfo.name);
+    switchView('order');
+    showToast(`Đã chọn ${tableInfo.name} — Bắt đầu chọn món`);
+    return;
+  }
+
+  // Bàn đang có khách -> mở modal chi tiết bàn (Gọi thêm món hoặc Tính tiền & Checkout)
+  openTableDetailModal(tableInfo, activeBill);
+}
+
+function openTableDetailModal(tableInfo, bill) {
+  const st = statusMeta(bill.kitchenStatus);
+  document.getElementById('tableDetailTitle').textContent = `${tableInfo.name} · Đang có khách`;
+  document.getElementById('tableDetailSub').textContent = `Bill #${String(bill.queueNo).padStart(2, '0')} · Check-in lúc ${formatClock(bill.checkInAt || bill.createdAt)} (${timeAgoVN(bill.checkInAt || bill.createdAt)})`;
+
+  const itemsHtml = (bill.items || [])
+    .map(
+      (it) => `
+      <div class="receipt-row">
+        <span>
+          <strong>${it.qty}×</strong> ${escapeHtml(it.name)}
+          ${it.eggStyle ? `<span class="badge badge-neutral" style="font-size:0.68rem;padding:1px 6px;">${escapeHtml(it.eggStyle)}</span>` : ''}
+          ${it.isAddonOrder ? `<span class="badge badge-accent" style="font-size:0.65rem;padding:1px 6px;">Gọi thêm</span>` : ''}
+        </span>
+        <span class="mono" style="font-weight:700;">${formatMoney(it.qty * it.unitPrice)}</span>
+      </div>
+    `
+    )
+    .join('');
+
+  document.getElementById('tableDetailBody').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <span class="badge ${st.cls}">Bếp: ${st.label}</span>
+      <span class="section-caption">Mã đơn: ${escapeHtml(bill.id)}</span>
+    </div>
+    <div class="receipt-card">
+      ${itemsHtml}
+      ${bill.note ? `<div style="font-size:0.78rem;color:var(--status-pending-text);padding-top:4px;">Ghi chú: ${escapeHtml(bill.note)}</div>` : ''}
+      <div class="receipt-total-row">
+        <span>Tổng tạm tính</span>
+        <span class="mono" style="font-size:1.2rem;color:var(--accent);">${formatMoney(bill.total)}</span>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('tableDetailFooter').innerHTML = `
+    <button type="button" class="btn btn-primary btn-full" id="btnTableAddMore">
+      + Gọi thêm món cho ${escapeHtml(tableInfo.name)}
+    </button>
+    <button type="button" class="btn btn-dark btn-full" id="btnTableCheckout">
+      Tính tiền &amp; Check-out ${escapeHtml(tableInfo.name)}
+    </button>
+  `;
+
+  document.getElementById('btnTableAddMore').addEventListener('click', () => {
+    closeModal('tableDetailModal');
+    selectOrderTable(tableInfo.id, tableInfo.name);
+    switchView('order');
+    showToast(`Đang gọi thêm món cho ${tableInfo.name}`);
+  });
+
+  document.getElementById('btnTableCheckout').addEventListener('click', () => {
+    closeModal('tableDetailModal');
+    openCheckoutModal(bill.id);
+  });
+
+  openModal('tableDetailModal');
+}
+
+/* ============================================================================
+ * VIEW 1: ORDER & CART LOGIC (HỖ TRỢ GỌI MỚI & GỌI THÊM VÀO BÀN)
+ * ========================================================================== */
+function selectOrderTable(tableId, tableName) {
+  state.selectedTableId = tableId;
+  state.selectedTableName = tableName;
+  renderOrderTableChips();
+  renderCartPanels();
+}
+
+function renderOrderTableChips() {
+  const container = document.getElementById('tableQuickChips');
+  const occMap = getOccupiedTableMap();
+
+  const chips = [
+    ...TABLE_LAYOUT.map((t) => {
+      const occupied = Boolean(occMap[t.id]);
+      const active = state.selectedTableId === t.id;
+      return `
+        <button type="button" class="chip accent-active ${active ? 'active' : ''}" data-select-table="${t.id}" data-table-label="${escapeHtml(t.name)}">
+          ${occupied ? `<span style="width:7px;height:7px;border-radius:50%;background:${active ? '#FFFFFF' : 'var(--accent)'};display:inline-block;"></span>` : ''}
+          <span>${escapeHtml(t.name)}</span>
+        </button>
+      `;
+    }),
+    `
+      <button type="button" class="chip accent-active ${state.selectedTableId === 'mang_ve' ? 'active' : ''}" data-select-table="mang_ve" data-table-label="Mang về">
+        <span>Mang về</span>
+      </button>
+    `
+  ];
+
+  container.innerHTML = chips.join('');
+
+  // Hiển thị input tên khách nếu chọn Mang về
+  const nameInput = document.getElementById('orderTableInput');
+  nameInput.style.display = state.selectedTableId === 'mang_ve' ? 'block' : 'none';
+  if (state.selectedTableId === 'mang_ve' && nameInput.value !== state.takeawayCustomerName) {
+    nameInput.value = state.takeawayCustomerName;
+  }
+
+  // Hiển thị banner nếu bàn đang có khách (chế độ Gọi thêm)
+  const banner = document.getElementById('activeTableBanner');
+  const activeBill = getActiveBillForTable(state.selectedTableId);
+  if (activeBill) {
+    banner.style.display = 'flex';
+    banner.className = 'add-to-table-banner';
+    banner.innerHTML = `
+      <div>
+        <strong>${escapeHtml(state.selectedTableName)} đang có khách</strong> (Vào ${formatClock(activeBill.checkInAt || activeBill.createdAt)} · Hiện tại ${formatMoney(activeBill.total)})
+        <div style="font-size:0.74rem;color:var(--text-secondary);">Món chọn bên dưới sẽ được <strong>gọi thêm</strong> vào chính bill của bàn này.</div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-open-checkout="${activeBill.id}">Tính tiền</button>
+    `;
+  } else {
+    banner.style.display = 'none';
+    banner.innerHTML = '';
+  }
+}
+
 function getCartKey(itemId, eggStyle) {
   return `${itemId}__${eggStyle || ''}`;
 }
@@ -242,9 +699,7 @@ function changeCartItem(itemId, eggStyle, delta) {
 
   if (existing) {
     existing.qty += delta;
-    if (existing.qty <= 0) {
-      state.cart = state.cart.filter((c) => c.key !== key);
-    }
+    if (existing.qty <= 0) state.cart = state.cart.filter((c) => c.key !== key);
   } else if (delta > 0) {
     state.cart.push({
       key,
@@ -288,15 +743,22 @@ function renderMenu() {
       const qOpla = getCartQty(m.id, 'Ốp la');
       const qChin = getCartQty(m.id, 'Chín kỹ');
       const hasAny = qOpla + qChin > 0;
+      const thumbHtml = m.image
+        ? `<img src="${escapeHtml(m.image)}" alt="${escapeHtml(m.name)}" class="menu-thumb" loading="lazy" />`
+        : '';
+      const badgeHtml = m.badge ? `<span class="bestseller-pill">${escapeHtml(m.badge)}</span>` : '';
 
       return `
         <article class="card menu-card ${hasAny ? 'has-items' : ''}">
-          <div class="menu-card-head">
-            <div>
-              <h3 class="menu-card-title">${escapeHtml(m.name)}</h3>
+          <div class="menu-card-media-row">
+            ${thumbHtml}
+            <div class="menu-card-info">
+              <div class="menu-card-head">
+                <h3 class="menu-card-title">${escapeHtml(m.name)}${badgeHtml}</h3>
+                <div class="menu-card-price">${formatMoney(m.price)}</div>
+              </div>
               <p class="menu-card-desc">${escapeHtml(m.description || '')}</p>
             </div>
-            <div class="menu-card-price">${formatMoney(m.price)}</div>
           </div>
 
           <div class="egg-variants">
@@ -357,13 +819,31 @@ function renderMenu() {
     .join('');
 }
 
+function getEffectiveTableDisplayName() {
+  if (state.selectedTableId === 'mang_ve') {
+    const cust = (state.takeawayCustomerName || '').trim();
+    return cust ? `Mang về — ${cust}` : 'Mang về';
+  }
+  return state.selectedTableName;
+}
+
 function buildCartMarkup() {
   const { count, total } = getCartTotals();
+  const activeBill = getActiveBillForTable(state.selectedTableId);
+  const displayName = getEffectiveTableDisplayName();
+
+  document.getElementById('cartDesktopTitle').textContent = activeBill
+    ? `Gọi thêm · ${displayName}`
+    : `Đơn đang tạo · ${displayName}`;
+  document.getElementById('cartModalTitle').textContent = activeBill
+    ? `Gọi thêm món · ${displayName}`
+    : `Xác nhận Order · ${displayName}`;
+
   if (count === 0) {
     return `
       <div class="empty-state" style="padding:26px 12px;">
-        <div class="empty-state-title">Chưa chọn món nào</div>
-        <div class="empty-state-desc">Chạm dấu + ở Chảo 1, 2, 3 (Ốp la / Chín kỹ) hoặc Bánh mì, Xíu mại để lên đơn.</div>
+        <div class="empty-state-title">${activeBill ? `Chọn món gọi thêm cho ${escapeHtml(displayName)}` : 'Chưa chọn món nào'}</div>
+        <div class="empty-state-desc">Chạm dấu + ở các món Chảo (Ốp la / Chín kỹ) hoặc Bánh mì, Xíu mại để lên đơn.</div>
       </div>
     `;
   }
@@ -389,27 +869,35 @@ function buildCartMarkup() {
     )
     .join('');
 
+  const submitPrimaryLabel = activeBill
+    ? `Gửi món gọi thêm cho ${escapeHtml(displayName)}`
+    : `Gửi đơn xuống bếp (Check-in ${escapeHtml(displayName)})`;
+
   return `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-      <span class="badge badge-accent">${escapeHtml(state.orderTable || 'Khách lẻ')}</span>
+      <span class="badge badge-accent">${escapeHtml(displayName)}${activeBill ? ' · Gọi thêm' : ''}</span>
       <span class="section-caption">${count} món</span>
     </div>
     <div class="cart-list">${rows}</div>
-    ${
-      state.orderNote
-        ? `<div class="bill-note-box" style="margin-top:8px;">Ghi chú: ${escapeHtml(state.orderNote)}</div>`
-        : ''
-    }
+    ${state.orderNote ? `<div class="bill-note-box" style="margin-top:8px;">Ghi chú: ${escapeHtml(state.orderNote)}</div>` : ''}
     <div class="cart-summary-line">
-      <span class="cart-total-label">Tạm tính</span>
+      <span class="cart-total-label">${activeBill ? 'Tiền món gọi thêm' : 'Tạm tính'}</span>
       <span class="cart-total-amount">${formatMoney(total)}</span>
     </div>
+    ${
+      activeBill
+        ? `<div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-secondary);margin-bottom:10px;">
+             <span>Tổng bill bàn sau khi thêm:</span>
+             <strong class="mono">${formatMoney(activeBill.total + total)}</strong>
+           </div>`
+        : ''
+    }
     <div class="cart-actions">
       <button type="button" class="btn btn-primary btn-full" data-submit-order="kitchen">
-        Gửi đơn xuống bếp
+        ${submitPrimaryLabel}
       </button>
       <button type="button" class="btn btn-secondary btn-full" data-submit-order="checkout">
-        Gửi đơn &amp; Tính tiền ngay
+        ${activeBill ? 'Thêm món & Tính tiền ngay' : 'Gửi đơn & Tính tiền ngay'}
       </button>
     </div>
   `;
@@ -425,8 +913,10 @@ function renderCartPanels() {
 function updateMobileCartBar() {
   const bar = document.getElementById('mobileCartBar');
   const { count, total } = getCartTotals();
+  const activeBill = getActiveBillForTable(state.selectedTableId);
   document.getElementById('mobileCartCount').textContent = count;
-  document.getElementById('mobileCartTable').textContent = state.orderTable || 'Khách lẻ';
+  document.getElementById('mobileCartTable').textContent =
+    getEffectiveTableDisplayName() + (activeBill ? ' (Gọi thêm)' : '');
   document.getElementById('mobileCartTotal').textContent = formatMoney(total);
 
   const shouldShow = count > 0 && state.activeView === 'order';
@@ -442,23 +932,38 @@ async function submitOrder(mode, triggerBtn) {
   }
 
   try {
-    const payload = {
-      date: state.today,
-      tableName: (state.orderTable || '').trim() || 'Khách lẻ',
-      note: (state.orderNote || '').trim(),
-      createdBy: state.role === 'admin' ? 'Quản lý' : 'Nhân viên',
-      items: state.cart.map((c) => ({
-        itemId: c.itemId,
-        name: c.name,
-        category: c.category,
-        eggStyle: c.eggStyle,
-        qty: c.qty,
-        unitPrice: c.unitPrice
-      }))
-    };
+    const itemsPayload = state.cart.map((c) => ({
+      itemId: c.itemId,
+      name: c.name,
+      category: c.category,
+      eggStyle: c.eggStyle,
+      qty: c.qty,
+      unitPrice: c.unitPrice
+    }));
 
-    const res = await api.createBill(payload);
-    const createdBill = res.bill;
+    const existingTableBill = getActiveBillForTable(state.selectedTableId);
+    let targetBillId = null;
+
+    if (existingTableBill) {
+      // Cộng dồn món gọi thêm vào bill đang phục vụ của bàn
+      await api.addItemsToBill(existingTableBill.id, itemsPayload, (state.orderNote || '').trim());
+      targetBillId = existingTableBill.id;
+      showToast(`Đã gọi thêm ${itemsPayload.length} mục vào ${existingTableBill.tableName} (Bill #${String(existingTableBill.queueNo).padStart(2, '0')})`);
+    } else {
+      // Tạo đơn mới & ghi nhận giờ khách Check-in
+      const nowIso = new Date().toISOString();
+      const res = await api.createBill({
+        date: state.today,
+        tableId: state.selectedTableId,
+        tableName: getEffectiveTableDisplayName(),
+        note: (state.orderNote || '').trim(),
+        createdBy: state.role === 'admin' ? 'Quản lý' : state.activeShift?.staffName || 'Nhân viên',
+        checkInAt: nowIso,
+        items: itemsPayload
+      });
+      targetBillId = res.bill.id;
+      showToast(`Đã mở ${res.bill.tableName} · Bill #${String(res.bill.queueNo).padStart(2, '0')} (Check-in ${formatClock(nowIso)})`);
+    }
 
     if (triggerBtn) {
       triggerBtn.classList.remove('is-loading');
@@ -466,14 +971,13 @@ async function submitOrder(mode, triggerBtn) {
       triggerBtn.textContent = '✓ Đã gửi bếp!';
     }
 
+    state.takeawayCustomerName = '';
     await loadData(true);
     closeModal('cartModal');
     clearCart();
 
-    showToast(`Đã tạo đơn #${String(createdBill.queueNo).padStart(2, '0')} (${createdBill.tableName})`);
-
-    if (mode === 'checkout') {
-      openCheckoutModal(createdBill.id);
+    if (mode === 'checkout' && targetBillId) {
+      openCheckoutModal(targetBillId);
     }
   } catch (err) {
     showToast(`Lỗi tạo đơn: ${err.message}`);
@@ -503,6 +1007,11 @@ function buildBillCardHtml(bill, nextPendingId) {
       : 'Đã TT · Tiền mặt'
     : 'Chưa thanh toán';
 
+  const checkInStr = formatClock(bill.checkInAt || bill.createdAt);
+  const checkOutStr = bill.checkOutAt
+    ? ` → Ra ${formatClock(bill.checkOutAt)} (${bill.serviceDurationMin || 1}p)`
+    : ` (${timeAgoVN(bill.checkInAt || bill.createdAt)})`;
+
   const itemsHtml = (bill.items || [])
     .map(
       (it) => `
@@ -511,6 +1020,7 @@ function buildBillCardHtml(bill, nextPendingId) {
           <span class="bill-item-qty">${it.qty}×</span>
           <strong>${escapeHtml(it.name)}</strong>
           ${it.eggStyle ? `<span class="bill-item-egg">${escapeHtml(it.eggStyle)}</span>` : ''}
+          ${it.isAddonOrder ? `<span class="badge badge-accent" style="font-size:0.64rem;padding:1px 6px;">+Thêm</span>` : ''}
         </div>
         <span class="mono" style="font-size:0.8rem;color:var(--text-secondary);">${formatMoney(it.qty * it.unitPrice)}</span>
       </div>
@@ -518,27 +1028,14 @@ function buildBillCardHtml(bill, nextPendingId) {
     )
     .join('');
 
-  // Nút cập nhật trạng thái dành riêng cho ADMIN theo đúng thứ tự
   let adminActionHtml = '';
   if (state.role === 'admin') {
     if (bill.kitchenStatus === 'pending') {
-      adminActionHtml = `
-        <button type="button" class="btn btn-primary btn-sm" data-bill-status="${bill.id}" data-next="cooking">
-          Bắt đầu làm →
-        </button>
-      `;
+      adminActionHtml = `<button type="button" class="btn btn-primary btn-sm" data-bill-status="${bill.id}" data-next="cooking">Bắt đầu làm →</button>`;
     } else if (bill.kitchenStatus === 'cooking') {
-      adminActionHtml = `
-        <button type="button" class="btn btn-success btn-sm" data-bill-status="${bill.id}" data-next="done">
-          ✓ Đã làm xong
-        </button>
-      `;
+      adminActionHtml = `<button type="button" class="btn btn-success btn-sm" data-bill-status="${bill.id}" data-next="done">✓ Đã làm xong</button>`;
     } else {
-      adminActionHtml = `
-        <button type="button" class="btn btn-soft btn-sm" data-bill-status="${bill.id}" data-next="cooking" title="Chuyển lại Đang làm">
-          ↺ Mở lại
-        </button>
-      `;
+      adminActionHtml = `<button type="button" class="btn btn-soft btn-sm" data-bill-status="${bill.id}" data-next="cooking">↺ Mở lại</button>`;
     }
   }
 
@@ -550,9 +1047,7 @@ function buildBillCardHtml(bill, nextPendingId) {
           <div>
             <div class="bill-table">${escapeHtml(bill.tableName)}</div>
             <div class="bill-meta-line">
-              <span class="mono">${escapeHtml(bill.id)}</span>
-              <span>·</span>
-              <span>${formatClock(bill.createdAt)} (${timeAgoVN(bill.createdAt)})</span>
+              <span>Vào ${checkInStr}${checkOutStr}</span>
             </div>
           </div>
         </div>
@@ -589,7 +1084,6 @@ function renderBills() {
   const done = ordered.filter((b) => b.kitchenStatus === 'done');
   const activeCount = pending.length + cooking.length;
 
-  // Cập nhật các bộ đếm
   document.getElementById('cntAll').textContent = ordered.length;
   document.getElementById('cntPending').textContent = pending.length;
   document.getElementById('cntCooking').textContent = cooking.length;
@@ -606,7 +1100,6 @@ function renderBills() {
 
   const nextPendingId = pending.length ? pending[0].id : null;
 
-  // Mobile filtered list
   let filtered = ordered;
   if (state.billFilter === 'pending') filtered = pending;
   else if (state.billFilter === 'cooking') filtered = cooking;
@@ -624,7 +1117,6 @@ function renderBills() {
     mobileList.innerHTML = filtered.map((b) => buildBillCardHtml(b, nextPendingId)).join('');
   }
 
-  // Tablet 3-column Kanban
   const emptyCol = (txt) => `<div class="empty-state" style="padding:24px 8px;"><div class="empty-state-desc">${txt}</div></div>`;
   document.getElementById('kanbanPending').innerHTML = pending.length
     ? pending.map((b) => buildBillCardHtml(b, nextPendingId)).join('')
@@ -642,26 +1134,26 @@ async function handleBillStatusChange(billId, nextStatus) {
   if (!bill) return;
   const prevStatus = bill.kitchenStatus;
 
-  // Optimistic update
   bill.kitchenStatus = nextStatus;
   renderBills();
+  renderTables();
 
   try {
     await api.updateBillStatus(billId, nextStatus);
-    const label = statusMeta(nextStatus).label;
-    showToast(`Đơn #${String(bill.queueNo).padStart(2, '0')} → ${label}`, {
+    showToast(`Đơn #${String(bill.queueNo).padStart(2, '0')} → ${statusMeta(nextStatus).label}`, {
       undoLabel: 'Hoàn tác',
       onUndo: () => handleBillStatusChange(billId, prevStatus)
     });
   } catch (err) {
     bill.kitchenStatus = prevStatus;
     renderBills();
+    renderTables();
     showToast(`Lỗi cập nhật trạng thái: ${err.message}`);
   }
 }
 
 /* ============================================================================
- * CHECKOUT & ONLINE BILL MODAL (TIỀN MẶT / QR QUÁN / XUẤT PDF)
+ * CHECKOUT & ONLINE BILL MODAL (TIỀN MẶT / QR / CHECK-OUT BÀN / XUẤT PDF)
  * ========================================================================== */
 function openCheckoutModal(billId) {
   const bill = state.bills.find((b) => b.id === billId) || state.allBills.find((b) => b.id === billId);
@@ -676,15 +1168,20 @@ function openCheckoutModal(billId) {
 }
 
 function renderCheckoutModal(bill) {
+  const inTime = formatClock(bill.checkInAt || bill.createdAt);
+  const outInfo = bill.checkOutAt
+    ? ` · Out ${formatClock(bill.checkOutAt)} (${bill.serviceDurationMin || 1} phút)`
+    : ` · Đang ngồi ${timeAgoVN(bill.checkInAt || bill.createdAt)}`;
+
   document.getElementById('checkoutModalTitle').textContent = `Bill #${String(bill.queueNo).padStart(2, '0')} · ${bill.tableName}`;
-  document.getElementById('checkoutModalSub').textContent = `${bill.id} · ${formatClock(bill.createdAt)}`;
+  document.getElementById('checkoutModalSub').textContent = `Vào ${inTime}${outInfo}`;
 
   const itemsHtml = (bill.items || [])
     .map(
       (it) => `
       <div class="receipt-row">
-        <span><strong>${it.qty}×</strong> ${escapeHtml(it.name)} ${it.eggStyle ? `<em>(${escapeHtml(it.eggStyle)})</em>` : ''}</span>
-        <span class="mono">${formatMoney(it.qty * it.unitPrice)}</span>
+        <span><strong>${it.qty}×</strong> ${escapeHtml(it.name)} ${it.eggStyle ? `<em>(${escapeHtml(it.eggStyle)})</em>` : ''} ${it.isAddonOrder ? '<span class="badge badge-accent" style="font-size:0.64rem;padding:1px 5px;">+Thêm</span>' : ''}</span>
+        <span class="mono" style="font-weight:700;">${formatMoney(it.qty * it.unitPrice)}</span>
       </div>
     `
     )
@@ -732,8 +1229,11 @@ function renderCheckoutModal(bill) {
   const qrSection = `
     <div class="qr-checkout-box">
       ${qrImgHtml}
-      <div style="font-family:var(--font-mono);font-size:1.3rem;font-weight:800;color:#D9531E;">${formatMoney(bill.total)}</div>
+      <div style="font-size:1.3rem;font-weight:800;color:#D9531E;">${formatMoney(bill.total)}</div>
       <div style="font-size:0.8rem;color:#52525B;">${escapeHtml(state.config.qr_note || 'Quét mã QR chuyển khoản đúng số tiền')}</div>
+      <div style="font-size:0.74rem;color:#92400E;background:#FEF3C7;padding:6px 10px;border-radius:8px;">
+        Bắt buộc kiểm tra giao dịch thành công &amp; đúng số tiền trước khi xác nhận.
+      </div>
     </div>
   `;
 
@@ -758,19 +1258,14 @@ function renderCheckoutModal(bill) {
   const isPaid = bill.paymentStatus === 'paid';
   document.getElementById('checkoutModalFooter').innerHTML = `
     <button type="button" class="btn ${isPaid ? 'btn-success' : 'btn-primary'} btn-full" id="btnConfirmPay">
-      ${isPaid ? '✓ Đã thanh toán (Cập nhật lại hình thức)' : 'Xác nhận đã thu tiền'}
+      ${isPaid ? '✓ Đã thanh toán & Check-out (Cập nhật hình thức)' : 'Xác nhận thu tiền & Check-out bàn'}
     </button>
     <div class="form-grid-2">
-      <button type="button" class="btn btn-secondary btn-full" id="btnExportPdf">
-        Xuất Bill PDF
-      </button>
-      <button type="button" class="btn btn-soft btn-full" id="btnPrintBill">
-        In Bill
-      </button>
+      <button type="button" class="btn btn-secondary btn-full" id="btnExportPdf">Xuất Bill PDF</button>
+      <button type="button" class="btn btn-soft btn-full" id="btnPrintBill">In Bill</button>
     </div>
   `;
 
-  // Bind modal events
   document.querySelectorAll('#checkoutMethodTabs [data-pay-method]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.checkoutMethod = btn.dataset.payMethod;
@@ -802,13 +1297,14 @@ function renderCheckoutModal(bill) {
   document.getElementById('btnConfirmPay').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     btn.classList.add('is-loading');
-    btn.textContent = 'Đang xác nhận...';
+    btn.textContent = 'Đang xác nhận Check-out...';
     try {
-      await api.payBill(bill.id, state.checkoutMethod);
+      const res = await api.payBill(bill.id, state.checkoutMethod);
       await loadData(true);
       const updated = state.bills.find((b) => b.id === bill.id) || bill;
       renderCheckoutModal(updated);
-      showToast(`Đã thu ${formatMoney(bill.total)} (${state.checkoutMethod === 'qr' ? 'QR' : 'Tiền mặt'})`);
+      const durText = res.serviceDurationMin ? ` · Phục vụ ${res.serviceDurationMin} phút` : '';
+      showToast(`Đã thu ${formatMoney(bill.total)} & trả bàn trống${durText}`);
     } catch (err) {
       showToast(`Lỗi thanh toán: ${err.message}`);
       btn.classList.remove('is-loading');
@@ -840,9 +1336,7 @@ function renderCheckoutModal(bill) {
  * ========================================================================== */
 function renderMarket() {
   const dateInput = document.getElementById('marketDateInput');
-  if (dateInput.value !== state.marketDate) {
-    dateInput.value = state.marketDate;
-  }
+  if (dateInput.value !== state.marketDate) dateInput.value = state.marketDate;
 
   const dayItems = state.marketItems
     .filter((m) => m.date === state.marketDate)
@@ -891,13 +1385,18 @@ function renderMarket() {
 }
 
 /* ============================================================================
- * VIEW 4: ĐIỂM HÒA VỐN HÔM NAY & THỐNG KÊ CHI TIẾT (ADMIN)
+ * VIEW 4: ĐIỂM HÒA VỐN & THỐNG KÊ CHI TIẾT + THỜI GIAN PHỤC VỤ (ADMIN)
  * ========================================================================== */
 function renderAnalytics() {
   const be = computeBreakEven(state.allBills, state.marketItems, state.today);
   state.breakeven = be;
 
-  const pct = be.todayTarget > 0 ? Math.min(100, Math.round((be.todayRevenue / be.todayTarget) * 100)) : be.todayRevenue > 0 ? 100 : 0;
+  const pct =
+    be.todayTarget > 0
+      ? Math.min(100, Math.round((be.todayRevenue / be.todayTarget) * 100))
+      : be.todayRevenue > 0
+      ? 100
+      : 0;
   const reached = be.diff >= 0 && (be.todayTarget > 0 || be.todayRevenue > 0);
 
   const headline = document.getElementById('beDiffHeadline');
@@ -927,7 +1426,6 @@ function renderAnalytics() {
   document.getElementById('beMarketVal').textContent = formatMoney(be.todayMarketCost);
   document.getElementById('beBaseVal').textContent = formatMoney(be.todayTarget);
 
-  // Thống kê theo khoảng thời gian
   const today = state.today;
   const yesterday = getTodayStr(-1);
   const weekAgo = getTodayStr(-6);
@@ -948,15 +1446,12 @@ function renderAnalytics() {
   let qrRev = 0;
   let qrCnt = 0;
   let unpaidRev = 0;
+  const durations = [];
 
-  // Khởi tạo đủ 5 hạng mục chính theo yêu cầu
-  const itemStats = {
-    chao_1: { name: 'Chảo 1', category: 'main', qty: 0, rev: 0 },
-    chao_2: { name: 'Chảo 2', category: 'main', qty: 0, rev: 0 },
-    chao_3: { name: 'Chảo 3', category: 'main', qty: 0, rev: 0 },
-    banh_mi_them: { name: 'Bánh mì thêm', category: 'addon', qty: 0, rev: 0 },
-    xiu_mai_them: { name: 'Xíu mại thêm', category: 'addon', qty: 0, rev: 0 }
-  };
+  const itemStats = {};
+  state.menu.forEach((m) => {
+    itemStats[m.id] = { name: m.name, category: m.category, qty: 0, rev: 0 };
+  });
 
   let eggOpla = 0;
   let eggChin = 0;
@@ -971,6 +1466,9 @@ function renderAnalytics() {
       } else {
         cashRev += t;
         cashCnt += 1;
+      }
+      if (b.serviceDurationMin !== null && b.serviceDurationMin !== undefined && Number(b.serviceDurationMin) > 0) {
+        durations.push(Number(b.serviceDurationMin));
       }
     } else {
       unpaidRev += t;
@@ -993,13 +1491,22 @@ function renderAnalytics() {
   const marketCost = rangeMarket.reduce((s, m) => s + (Number(m.totalCost) || 0), 0);
 
   document.getElementById('statTotalRev').textContent = formatMoney(totalRev);
-  document.getElementById('statBillCount').textContent = `${rangeBills.length} đơn hàng`;
+  document.getElementById('statBillCount').textContent = `${rangeBills.length} đơn · Chưa TT ${formatMoney(unpaidRev)}`;
   document.getElementById('statCashRev').textContent = formatMoney(cashRev);
   document.getElementById('statCashCount').textContent = `${cashCnt} đơn đã thu`;
   document.getElementById('statQrRev').textContent = formatMoney(qrRev);
   document.getElementById('statQrCount').textContent = `${qrCnt} đơn đã thu`;
-  document.getElementById('statMarketCost').textContent = formatMoney(marketCost);
-  document.getElementById('statUnpaidNote').textContent = `Chưa TT: ${formatMoney(unpaidRev)}`;
+
+  if (durations.length) {
+    const avg = Math.round(durations.reduce((a, b) => a + b, 0) / durations.length);
+    const minD = Math.min(...durations);
+    const maxD = Math.max(...durations);
+    document.getElementById('statAvgDuration').textContent = `${avg} phút`;
+    document.getElementById('statDurationDetail').textContent = `${durations.length} lượt checkout (${minD}p – ${maxD}p)`;
+  } else {
+    document.getElementById('statAvgDuration').textContent = '—';
+    document.getElementById('statDurationDetail').textContent = 'Chưa có lượt checkout';
+  }
 
   const list = Object.values(itemStats);
   const maxQty = Math.max(1, ...list.map((i) => i.qty));
@@ -1050,9 +1557,15 @@ function renderAnalytics() {
         </div>
       </div>
 
-      <div class="waterfall-box" style="margin-top:4px;">
-        <span class="waterfall-label">Tổng số chảo chính đã bán trong kỳ</span>
-        <span class="waterfall-val" style="font-size:1.15rem;">${totalEggs} chảo</span>
+      <div class="form-grid-2" style="margin-top:4px;">
+        <div class="waterfall-box">
+          <span class="waterfall-label">Tổng số chảo bán</span>
+          <span class="waterfall-val" style="font-size:1.1rem;">${totalEggs} chảo</span>
+        </div>
+        <div class="waterfall-box">
+          <span class="waterfall-label">Chi đi chợ trong kỳ</span>
+          <span class="waterfall-val" style="font-size:1.1rem;">${formatMoney(marketCost)}</span>
+        </div>
       </div>
     </div>
   `;
@@ -1063,12 +1576,15 @@ function renderAnalytics() {
  * ========================================================================== */
 function renderSettings() {
   document.getElementById('cfgGasUrl').value = api.getGasUrl();
-  document.getElementById('cfgShopName').value = state.config.shop_name || '';
+  document.getElementById('cfgShopName').value = state.config.shop_name || 'Ốp La Chảo 27';
   document.getElementById('cfgShopAddress').value = state.config.shop_address || '';
   document.getElementById('cfgShopPhone').value = state.config.shop_phone || '';
   document.getElementById('cfgQrNote').value = state.config.qr_note || '';
   document.getElementById('cfgUserPin').value = state.config.user_pin || '1111';
   document.getElementById('cfgAdminPin').value = state.config.admin_pin || '9999';
+  document.getElementById('cfgShiftStart').value = state.config.shift_start || '06:00';
+  document.getElementById('cfgShiftEnd').value = state.config.shift_end || '12:00';
+  document.getElementById('cfgEnforceShift').checked = String(state.config.enforce_shift_hours ?? 'true') !== 'false';
 
   const qrVal = state.pendingQrDataUrl !== null ? state.pendingQrDataUrl : state.config.qr_image_url || '';
   document.getElementById('cfgQrUrl').value = qrVal.startsWith('data:') ? '' : qrVal;
@@ -1147,7 +1663,7 @@ function updateRoleModalUI() {
   document.getElementById('btnConfirmUserRole').style.display = isTargetAdmin ? 'none' : 'inline-flex';
   document.getElementById('pinHintText').textContent = isTargetAdmin
     ? 'Nhập mã PIN Quản lý (mặc định: 9999)'
-    : 'Chế độ Nhân viên: Nhận Order, theo dõi Bill, Tính tiền & Xuất PDF';
+    : 'Chế độ Nhân viên: Check-in ca (06:00–12:00), Checklist, Sơ đồ bàn, Order & Tính tiền';
   document.getElementById('pinErrorMsg').textContent = '';
 
   const dots = document.querySelectorAll('#pinDots .pin-dot');
@@ -1156,13 +1672,9 @@ function updateRoleModalUI() {
 
 function handlePinKey(key) {
   const adminPin = String(state.config.admin_pin || '9999');
-  if (key === 'clear') {
-    state.pinBuffer = '';
-  } else if (key === 'back') {
-    state.pinBuffer = state.pinBuffer.slice(0, -1);
-  } else if (state.pinBuffer.length < adminPin.length) {
-    state.pinBuffer += key;
-  }
+  if (key === 'clear') state.pinBuffer = '';
+  else if (key === 'back') state.pinBuffer = state.pinBuffer.slice(0, -1);
+  else if (state.pinBuffer.length < adminPin.length) state.pinBuffer += key;
 
   updateRoleModalUI();
 
@@ -1183,9 +1695,9 @@ function handlePinKey(key) {
  * MASTER RENDER & EVENT BINDING
  * ========================================================================== */
 function renderAll() {
-  document.getElementById('headerShopName').textContent = state.config.shop_name || 'Bánh Mì Chảo Quán';
-  document.getElementById('orderDateLabel').textContent = `Hôm nay · ${formatDateVN(state.today)}`;
-
+  document.getElementById('headerShopName').textContent = state.config.shop_name || 'Ốp La Chảo 27';
+  renderTables();
+  renderOrderTableChips();
   renderMenu();
   renderCartPanels();
   renderBills();
@@ -1213,14 +1725,33 @@ function bindEvents() {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
 
-  // Theme toggle
+  // Theme & Refresh
   document.getElementById('btnThemeToggle').addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     setTheme(cur === 'dark' ? 'light' : 'dark');
   });
-
-  // Refresh
   document.getElementById('btnRefresh').addEventListener('click', () => loadData(false));
+
+  // Shift Gate & Checklist
+  document.getElementById('btnShiftCheckIn').addEventListener('click', () => beginStaffCheckIn(false));
+  document.getElementById('btnShiftDemoBypass').addEventListener('click', () => beginStaffCheckIn(true));
+  document.getElementById('btnShiftGateAdmin').addEventListener('click', () => openRoleModal('admin'));
+
+  document.getElementById('btnOpenChecklist').addEventListener('click', () => openChecklistModal(false));
+  document.getElementById('btnStaffCheckout').addEventListener('click', () => {
+    if (confirm('Bạn có chắc muốn Checkout kết thúc ca bán ngay bây giờ?')) {
+      performStaffCheckout('manual');
+    }
+  });
+
+  document.getElementById('checklistScrollBody').addEventListener('scroll', updateChecklistScrollState);
+  document.getElementById('btnAckChecklist').addEventListener('click', acknowledgeChecklist);
+
+  // Quick Takeaway button on Table Map
+  document.getElementById('btnQuickTakeaway').addEventListener('click', () => {
+    selectOrderTable('mang_ve', 'Mang về');
+    switchView('order');
+  });
 
   // Role modal
   document.getElementById('btnRoleSwitch').addEventListener('click', () => openRoleModal());
@@ -1237,39 +1768,30 @@ function bindEvents() {
   document.getElementById('btnConfirmUserRole').addEventListener('click', () => {
     applyRole('user');
     closeModal('roleModal');
-    showToast('Đang ở chế độ Nhân viên (User)');
   });
 
-  // Modal close buttons & backdrop click
+  // Modal close buttons & backdrop click (không cho đóng checklistModal khi bắt buộc đọc)
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-    btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.closeModal;
+      if (id === 'checklistModal' && state.checklistMandatory) return;
+      closeModal(id);
+    });
   });
   document.querySelectorAll('.modal-backdrop').forEach((bd) => {
     bd.addEventListener('click', (e) => {
-      if (e.target === bd) bd.classList.remove('open');
+      if (e.target !== bd) return;
+      if (bd.id === 'checklistModal' && state.checklistMandatory) return;
+      bd.classList.remove('open');
     });
   });
 
-  // Table quick select & custom input
-  const tableInput = document.getElementById('orderTableInput');
-  document.querySelectorAll('#tableQuickChips .chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      document.querySelectorAll('#tableQuickChips .chip').forEach((c) => c.classList.remove('active'));
-      chip.classList.add('active');
-      state.orderTable = chip.dataset.table;
-      tableInput.value = state.orderTable;
-      renderCartPanels();
-    });
-  });
-  tableInput.addEventListener('input', () => {
-    state.orderTable = tableInput.value;
-    document.querySelectorAll('#tableQuickChips .chip').forEach((c) => {
-      c.classList.toggle('active', c.dataset.table === state.orderTable);
-    });
+  // Takeaway customer input & Note chips
+  document.getElementById('orderTableInput').addEventListener('input', (e) => {
+    state.takeawayCustomerName = e.target.value;
     renderCartPanels();
   });
 
-  // Quick note chips
   const noteInput = document.getElementById('orderNoteInput');
   document.querySelectorAll('#quickNoteChips .chip').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -1302,12 +1824,23 @@ function bindEvents() {
     renderCartPanels();
   });
 
-  // Clear cart & Mobile cart sheet open
   document.getElementById('btnClearCartDesktop').addEventListener('click', clearCart);
   document.getElementById('mobileCartBar').addEventListener('click', () => openModal('cartModal'));
 
-  // Delegated click handler for steppers, submit order, bill status & checkout
+  // Delegated clicks
   document.body.addEventListener('click', async (e) => {
+    const tileBtn = e.target.closest('[data-table-tile]');
+    if (tileBtn) {
+      handleTableTileClick(tileBtn.dataset.tableTile);
+      return;
+    }
+
+    const tblChip = e.target.closest('[data-select-table]');
+    if (tblChip) {
+      selectOrderTable(tblChip.dataset.selectTable, tblChip.dataset.tableLabel);
+      return;
+    }
+
     const stepBtn = e.target.closest('[data-cart-op]');
     if (stepBtn) {
       const delta = stepBtn.dataset.cartOp === 'plus' ? 1 : -1;
@@ -1335,9 +1868,8 @@ function bindEvents() {
 
     const delMktBtn = e.target.closest('[data-del-market]');
     if (delMktBtn) {
-      const id = delMktBtn.dataset.delMarket;
       try {
-        await api.deleteMarketItem(id);
+        await api.deleteMarketItem(delMktBtn.dataset.delMarket);
         await loadData(true);
         renderMarket();
         showToast('Đã xóa khoản đi chợ');
@@ -1347,7 +1879,7 @@ function bindEvents() {
     }
   });
 
-  // Mobile bill status filter
+  // Mobile bill filter
   document.querySelectorAll('#billStatusFilter [data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.billFilter = btn.dataset.filter;
@@ -1358,7 +1890,7 @@ function bindEvents() {
     });
   });
 
-  // Market view bindings
+  // Market bindings
   document.getElementById('marketDateInput').addEventListener('change', (e) => {
     state.marketDate = e.target.value || state.today;
     renderMarket();
@@ -1378,9 +1910,7 @@ function bindEvents() {
   const recalcMarketCost = () => {
     const q = Number(mktQty.value) || 0;
     const up = Number(mktUnitPrice.value) || 0;
-    if (q > 0 && up > 0) {
-      mktTotalCost.value = Math.round(q * up);
-    }
+    if (q > 0 && up > 0) mktTotalCost.value = Math.round(q * up);
   };
   mktQty.addEventListener('input', recalcMarketCost);
   mktUnitPrice.addEventListener('input', recalcMarketCost);
@@ -1432,7 +1962,7 @@ function bindEvents() {
     });
   });
 
-  // Settings: GAS connection
+  // Settings
   document.getElementById('btnConnectGas').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     const url = document.getElementById('cfgGasUrl').value.trim();
@@ -1474,7 +2004,6 @@ function bindEvents() {
     showToast('Đã xóa sạch đơn hàng & sổ đi chợ Demo');
   });
 
-  // Settings: QR file upload
   document.getElementById('cfgQrFileInput').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -1501,15 +2030,11 @@ function bindEvents() {
     try {
       const urlField = document.getElementById('cfgQrUrl').value.trim();
       let finalQr = state.config.qr_image_url || '';
-      if (state.pendingQrDataUrl !== null) {
-        finalQr = state.pendingQrDataUrl;
-      }
-      if (urlField) {
-        finalQr = urlField;
-      }
+      if (state.pendingQrDataUrl !== null) finalQr = state.pendingQrDataUrl;
+      if (urlField) finalQr = urlField;
 
       await api.updateConfig({
-        shop_name: document.getElementById('cfgShopName').value.trim() || 'Bánh Mì Chảo Quán',
+        shop_name: document.getElementById('cfgShopName').value.trim() || 'Ốp La Chảo 27',
         shop_address: document.getElementById('cfgShopAddress').value.trim(),
         shop_phone: document.getElementById('cfgShopPhone').value.trim(),
         qr_note: document.getElementById('cfgQrNote').value.trim(),
@@ -1527,7 +2052,6 @@ function bindEvents() {
     }
   });
 
-  // Settings: Save Menu Prices
   document.getElementById('btnSaveMenuPrices').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     btn.classList.add('is-loading');
@@ -1546,20 +2070,29 @@ function bindEvents() {
     }
   });
 
-  // Settings: Save PINs
   document.getElementById('btnSavePins').addEventListener('click', async () => {
     const uPin = document.getElementById('cfgUserPin').value.trim();
     const aPin = document.getElementById('cfgAdminPin').value.trim();
+    const shiftStart = document.getElementById('cfgShiftStart').value || '06:00';
+    const shiftEnd = document.getElementById('cfgShiftEnd').value || '12:00';
+    const enforceShift = document.getElementById('cfgEnforceShift').checked ? 'true' : 'false';
+
     if (aPin.length < 4) {
       showToast('Mã PIN Quản lý cần ít nhất 4 chữ số');
       return;
     }
     try {
-      await api.updateConfig({ user_pin: uPin || '1111', admin_pin: aPin });
+      await api.updateConfig({
+        user_pin: uPin || '1111',
+        admin_pin: aPin,
+        shift_start: shiftStart,
+        shift_end: shiftEnd,
+        enforce_shift_hours: enforceShift
+      });
       await loadData(true);
-      showToast('Đã cập nhật mã PIN');
+      showToast('Đã lưu giờ ca & mã PIN');
     } catch (err) {
-      showToast(`Lỗi lưu mã PIN: ${err.message}`);
+      showToast(`Lỗi lưu cài đặt: ${err.message}`);
     }
   });
 }
@@ -1568,6 +2101,7 @@ function bindEvents() {
  * BOOTSTRAP
  * ========================================================================== */
 initTheme();
+loadSavedShift();
 bindEvents();
 
 const savedRole = localStorage.getItem('bmc_pos_session_v1');
@@ -1575,3 +2109,4 @@ applyRole(savedRole === 'admin' ? 'admin' : 'user');
 
 loadData(false);
 startPolling();
+startShiftClockLoop();
