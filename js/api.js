@@ -5,6 +5,8 @@
  *   thời gian check-in/check-out khách và dữ liệu mẫu điểm hòa vốn.
  */
 
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwP5usQEFc6bycBpmDTIuplTocx5Jnf31IMOW-aZPbVgMUS9tZjbc4Wbo7BvCXvhVTO/exec';
+
 const STORAGE_KEYS = {
   GAS_URL: 'bmc_pos_gas_url_v1',
   DEMO_DB: 'bmc_pos_demo_db_v2',
@@ -424,13 +426,15 @@ function saveDemoDB(db) {
 
 export const api = {
   getGasUrl() {
-    return (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim();
+    const saved = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+    if (saved === '__DEMO__') return '';
+    return (saved || DEFAULT_GAS_URL || '').trim();
   },
 
   setGasUrl(url) {
     const clean = (url || '').trim();
     if (clean) localStorage.setItem(STORAGE_KEYS.GAS_URL, clean);
-    else localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+    else localStorage.setItem(STORAGE_KEYS.GAS_URL, '__DEMO__');
   },
 
   isLive() {

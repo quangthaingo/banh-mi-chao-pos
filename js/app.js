@@ -583,7 +583,7 @@ function startPolling() {
     if (!api.isLive() || document.hidden) return;
     if (document.querySelector('.modal-backdrop.open')) return;
     loadData(true);
-  }, 10000);
+  }, 5000);
 }
 
 /* ============================================================================
