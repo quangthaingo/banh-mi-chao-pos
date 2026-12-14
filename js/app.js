@@ -2098,8 +2098,34 @@ function bindEvents() {
 }
 
 /* ============================================================================
+ * PREVENT ACCIDENTAL DOUBLE-TAP ZOOM ON MOBILE (iOS Safari & Android)
+ * ========================================================================== */
+function initTouchZoomGuard() {
+  let lastTouchEnd = 0;
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      const now = Date.now();
+      const interactive = e.target && e.target.closest('button, a, input, select, textarea, label, [role="button"]');
+      // Chỉ chặn hành vi double-tap zoom trên vùng trống / văn bản không phải nút bấm
+      if (!interactive && now - lastTouchEnd <= 320) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    },
+    { passive: false }
+  );
+
+  // Chặn zoom nhầm bằng 2 ngón trên iOS Safari
+  document.addEventListener('gesturestart', (e) => {
+    e.preventDefault();
+  });
+}
+
+/* ============================================================================
  * BOOTSTRAP
  * ========================================================================== */
+initTouchZoomGuard();
 initTheme();
 loadSavedShift();
 bindEvents();

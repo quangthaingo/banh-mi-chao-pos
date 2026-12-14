@@ -115,11 +115,13 @@
 *, *::before, *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 body {
@@ -130,7 +132,15 @@ body {
   line-height: 1.5;
   min-height: 100dvh;
   overflow-x: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
   transition: background-color 0.22s var(--ease-snappy), color 0.22s var(--ease-snappy);
+}
+
+input, textarea, select {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 button, input, select, textarea {
@@ -648,7 +658,7 @@ button {
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
-  font-size: 0.9rem;
+  font-size: 16px;
   outline: none;
   transition: border-color 0.16s, box-shadow 0.16s;
 }
