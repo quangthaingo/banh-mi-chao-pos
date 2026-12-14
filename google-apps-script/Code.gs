@@ -41,6 +41,11 @@ function setupSheets() {
     menuSheet.appendRow(['chao_3', 'Chảo 3', 'main', 28000, '1 Trứng, 1 Xíu mại, Pate, 2 Chả chiên, Salad dầu giấm, 1 Bánh mì', '', 'assets/menu/chao_3.jpg', true]);
     menuSheet.appendRow(['banh_mi_them', 'Bánh mì thêm', 'addon', 5000, 'Ổ bánh mì nóng giòn', '', '', true]);
     menuSheet.appendRow(['xiu_mai_them', 'Xíu mại thêm', 'addon', 10000, 'Viên xíu mại sốt cà chua', '', '', true]);
+    menuSheet.appendRow(['tra_xanh', 'Trà Xanh', 'drink', 15000, '', '', '', true]);
+    menuSheet.appendRow(['pepsi', 'Pepsi', 'drink', 15000, '', '', '', true]);
+    menuSheet.appendRow(['coca', 'Coca', 'drink', 15000, '', '', '', true]);
+    menuSheet.appendRow(['sting', 'Sting', 'drink', 15000, '', '', '', true]);
+    menuSheet.appendRow(['seven_up', '7 Up', 'drink', 15000, '', '', '', true]);
     styleHeader_(menuSheet, 8);
   }
 
@@ -124,10 +129,10 @@ function setupSheets() {
   if (configSheet.getLastRow() === 0) {
     configSheet.appendRow(['key', 'value', 'description']);
     configSheet.appendRow(['shop_name', 'Ốp La Chảo 27', 'Tên quán hiển thị trên app và hóa đơn PDF']);
-    configSheet.appendRow(['shop_address', 'Cà Mau', 'Địa chỉ in trên bill']);
-    configSheet.appendRow(['shop_phone', '0900 000 000', 'Số điện thoại quán']);
+    configSheet.appendRow(['shop_address', '158 Trần Hưng Đạo, Phường Tân Thành, Tp Cà Mau', 'Địa chỉ in trên bill']);
+    configSheet.appendRow(['shop_phone', '0949 582 512', 'Số điện thoại quán']);
     configSheet.appendRow(['qr_image_url', '', 'Đường dẫn ảnh hoặc Data URL mã QR cố định của quán']);
-    configSheet.appendRow(['qr_note', 'Quét mã QR chuyển khoản đúng số tiền hóa đơn', 'Ghi chú dưới mã QR']);
+    configSheet.appendRow(['qr_note', 'Nhận chuyển khoản qua mọi ứng dụng · AIO-MOMO: 3309018', 'Ghi chú dưới mã QR']);
     configSheet.appendRow(['user_pin', '1111', 'Mã PIN đăng nhập cho Nhân viên (User)']);
     configSheet.appendRow(['admin_pin', '9999', 'Mã PIN đăng nhập cho Quản lý (Admin)']);
     configSheet.appendRow(['shift_start', '06:00', 'Giờ mở ca nhân viên (HH:mm)']);

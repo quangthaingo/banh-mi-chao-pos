@@ -4,7 +4,8 @@ import {
   formatMoney,
   formatSignedMoney,
   getTodayStr,
-  TABLE_LAYOUT
+  TABLE_LAYOUT,
+  DEFAULT_QR_IMAGE
 } from './api.js';
 import { exportBillToPdf, printBillReceipt } from './pdf.js';
 
@@ -594,6 +595,7 @@ async function loadData(silent = false) {
     if (state.pendingWrites > 0) return;
     state.menu = data.menu || [];
     state.config = data.config || {};
+    if (!state.config.qr_image_url) state.config.qr_image_url = DEFAULT_QR_IMAGE;
     state.bills = (data.bills || []).sort((a, b) => a.queueNo - b.queueNo);
     state.allBills = data.allBills || state.bills;
     state.marketItems = data.marketItems || data.todayMarket || [];
@@ -1124,10 +1126,9 @@ function renderMenu() {
     })
     .join('');
 
-  addonGrid.innerHTML = addons
-    .map((m) => {
-      const qty = getCartQty(m.id, '');
-      return `
+  const simpleCard = (m) => {
+    const qty = getCartQty(m.id, '');
+    return `
         <article class="card addon-card ${qty > 0 ? 'has-items' : ''}">
           <div>
             <div class="addon-name">${escapeHtml(m.name)}</div>
@@ -1141,8 +1142,17 @@ function renderMenu() {
           </div>
         </article>
       `;
-    })
-    .join('');
+  };
+
+  addonGrid.innerHTML = addons.map(simpleCard).join('');
+
+  const drinkGrid = document.getElementById('drinkMenuGrid');
+  const drinks = state.menu.filter((m) => m.category === 'drink' && m.active !== false);
+  if (drinkGrid) {
+    drinkGrid.innerHTML = drinks.map(simpleCard).join('');
+    const drinkSection = document.getElementById('drinkMenuSection');
+    if (drinkSection) drinkSection.style.display = drinks.length ? 'contents' : 'none';
+  }
 }
 
 function getEffectiveTableDisplayName() {
@@ -2005,7 +2015,7 @@ function renderSettings() {
       <div class="menu-price-row">
         <div>
           <div style="font-weight:700;font-size:0.86rem;">${escapeHtml(m.name)}</div>
-          <div style="font-size:0.72rem;color:var(--text-tertiary);">${m.category === 'main' ? 'Món chính' : 'Gọi thêm'}</div>
+          <div style="font-size:0.72rem;color:var(--text-tertiary);">${m.category === 'main' ? 'Món chính' : m.category === 'drink' ? 'Nước uống' : 'Gọi thêm'}</div>
         </div>
         <input type="number" class="input mono" step="1000" min="0" data-menu-price-id="${m.id}" value="${m.price}" />
       </div>

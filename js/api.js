@@ -6,10 +6,11 @@
  */
 
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxlruCV7pSkZte8dQ_MoYAZyCbBH2vhk2wv__Ky9A7BUSIVyMVG3Sca45laiWBRMO_c/exec';
+export const DEFAULT_QR_IMAGE = 'assets/shop-qr.jpg';
 
 const STORAGE_KEYS = {
   GAS_URL: 'bmc_pos_gas_url_v2',
-  DEMO_DB: 'bmc_pos_demo_db_v2',
+  DEMO_DB: 'bmc_pos_demo_db_v3',
   THEME: 'bmc_pos_theme_v1',
   SESSION: 'bmc_pos_session_v1',
   SHIFT: 'bmc_pos_staff_shift_v1'
@@ -173,15 +174,24 @@ function createInitialDemoDB() {
       badge: '',
       image: '',
       active: true
-    }
+    },
+    ...[
+      ['tra_xanh', 'Trà Xanh'],
+      ['pepsi', 'Pepsi'],
+      ['coca', 'Coca'],
+      ['sting', 'Sting'],
+      ['seven_up', '7 Up']
+    ].map(([id, name]) => ({
+      id, name, category: 'drink', price: 15000, description: '', badge: '', image: '', active: true
+    }))
   ];
 
   const config = {
     shop_name: 'Ốp La Chảo 27',
-    shop_address: 'Cà Mau',
-    shop_phone: '0909 123 456',
-    qr_image_url: '',
-    qr_note: 'Quét mã QR chuyển khoản đúng số tiền hóa đơn',
+    shop_address: '158 Trần Hưng Đạo, Phường Tân Thành, Tp Cà Mau',
+    shop_phone: '0949 582 512',
+    qr_image_url: DEFAULT_QR_IMAGE,
+    qr_note: 'Nhận chuyển khoản qua mọi ứng dụng · AIO-MOMO: 3309018',
     user_pin: '1111',
     admin_pin: '9999',
     shift_start: '06:00',
