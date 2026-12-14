@@ -9,7 +9,8 @@
   <meta name="description" content="Ứng dụng quản lý bán hàng Ốp La Chảo 27 — Sơ đồ bàn, Order nhanh, Check-in/Check-out, AI tính hòa vốn & đồng bộ Google Sheets." />
   <title>Ốp La Chảo 27 — Quản lý bán hàng POS</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet" />
@@ -20,7 +21,7 @@
     <!-- ==================== LEFT SIDEBAR (TABLET/DESKTOP + MOBILE DRAWER) ==================== -->
     <aside class="sidebar" aria-label="Điều hướng ứng dụng">
       <div class="sidebar-brand">
-        <div class="brand-mark-3d" aria-hidden="true"><span></span><span></span></div>
+        <img src="assets/logo-27.webp" alt="Ốp La Chảo 27" class="brand-logo-img" />
         <div>
           <div class="brand-name" id="sidebarShopName">Ốp La Chảo 27</div>
           <div class="brand-sub-tag">CHAO 27 POS</div>
@@ -84,12 +85,15 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
 
-          <div class="topbar-mobile-brand">
-            <span class="topbar-mobile-title" id="headerShopName">Ốp La Chảo 27</span>
-            <span class="sync-inline">
-              <span class="sync-dot demo" id="syncDot"></span>
-              <span id="syncStatusText">Chế độ Demo</span>
-            </span>
+          <div class="topbar-mobile-brand" style="flex-direction:row;align-items:center;gap:8px;">
+            <img src="assets/logo-27.webp" alt="Ốp La Chảo 27" class="topbar-logo-img" />
+            <div style="display:flex;flex-direction:column;min-width:0;">
+              <span class="topbar-mobile-title" id="headerShopName">Ốp La Chảo 27</span>
+              <span class="sync-inline">
+                <span class="sync-dot demo" id="syncDot"></span>
+                <span id="syncStatusText">Chế độ Demo</span>
+              </span>
+            </div>
           </div>
 
           <div class="breadcrumb">
@@ -695,7 +699,7 @@
   <div class="shift-gate-backdrop" id="shiftGateModal">
     <div class="card shift-gate-card">
       <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-        <div class="brand-mark-3d" style="transform:scale(1.25);" aria-hidden="true"><span></span><span></span></div>
+        <img src="assets/logo-27.webp" alt="Ốp La Chảo 27" class="shift-gate-logo" />
         <h2 style="font-size:1.3rem;font-weight:800;">Ốp La Chảo 27</h2>
         <span class="section-caption">Đăng nhập ca làm việc — Nhân viên phục vụ</span>
       </div>

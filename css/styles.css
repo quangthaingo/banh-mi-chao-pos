@@ -243,6 +243,32 @@ body.mobile-nav-open .nav-shade {
   padding: 0 8px 22px;
 }
 
+.brand-logo-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(32, 37, 59, 0.14);
+}
+
+.topbar-logo-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(32, 37, 59, 0.12);
+}
+
+.shift-gate-logo {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 10px 24px rgba(32, 37, 59, 0.18);
+}
+
 .brand-mark-3d {
   width: 34px;
   height: 38px;

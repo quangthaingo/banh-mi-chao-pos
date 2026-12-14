@@ -131,10 +131,13 @@ export async function renderBillCanvas(bill, config, paymentMethodOverride) {
   const width = 760;
   const pad = 44;
   const contentW = width - pad * 2;
-  const qrImg = await loadImageSafe(config.qr_image_url);
+  const [qrImg, logoImg] = await Promise.all([
+    loadImageSafe(config.qr_image_url),
+    loadImageSafe('assets/logo-27.png')
+  ]);
 
   const items = bill.items || [];
-  let estHeight = 420 + items.length * 64;
+  let estHeight = 440 + items.length * 64 + (logoImg ? 130 : 0);
   if (bill.note) estHeight += 72;
   if (qrImg) estHeight += 320;
   else estHeight += 90;
@@ -147,12 +150,20 @@ export async function renderBillCanvas(bill, config, paymentMethodOverride) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, estHeight);
 
-  ctx.fillStyle = '#D9531E';
+  ctx.fillStyle = '#4263EC';
   ctx.fillRect(0, 0, width, 12);
 
-  let y = 58;
+  let y = 44;
 
-  ctx.fillStyle = '#18181B';
+  if (logoImg) {
+    const logoSize = 112;
+    ctx.drawImage(logoImg, (width - logoSize) / 2, y, logoSize, logoSize);
+    y += logoSize + 32;
+  } else {
+    y = 58;
+  }
+
+  ctx.fillStyle = '#20253B';
   ctx.font = '800 32px "Be Vietnam Pro", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(config.shop_name || 'Ốp La Chảo 27', width / 2, y);
@@ -367,6 +378,7 @@ export function printBillReceipt(bill, config, paymentMethodOverride) {
 
   area.innerHTML = `
     <div style="text-align:center;margin-bottom:10px;font-family:'Be Vietnam Pro',sans-serif;">
+      <img src="assets/logo-27.png" alt="Ốp La Chảo 27" style="width:68px;height:68px;border-radius:50%;margin-bottom:6px;" />
       <div style="font-size:18px;font-weight:800;">${config.shop_name || 'Ốp La Chảo 27'}</div>
       ${config.shop_address ? `<div style="font-size:11px;">${config.shop_address}</div>` : ''}
       ${config.shop_phone ? `<div style="font-size:11px;">SĐT: ${config.shop_phone}</div>` : ''}
