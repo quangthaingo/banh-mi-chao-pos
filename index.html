@@ -267,12 +267,15 @@
               <h3 class="section-title">Thêm nguyên liệu mua</h3>
             </div>
             <div class="chip-scroll" id="marketQuickChips">
-              <button type="button" class="chip" data-name="Trứng gà tươi" data-unit="vỉ">Trứng gà</button>
-              <button type="button" class="chip" data-name="Bánh mì ổ" data-unit="ổ">Bánh mì</button>
-              <button type="button" class="chip" data-name="Thịt bò tươi" data-unit="kg">Thịt bò</button>
-              <button type="button" class="chip" data-name="Thịt xay xíu mại" data-unit="kg">Xíu mại</button>
-              <button type="button" class="chip" data-name="Pate, chả chiên & xúc xích" data-unit="kg">Pate / Chả</button>
-              <button type="button" class="chip" data-name="Salad, dưa leo & dầu giấm" data-unit="phần">Salad / Rau</button>
+              <button type="button" class="chip" data-name="Thành Trinh (Bò, chả, xúc xích)" data-unit="lô">Thành Trinh</button>
+              <button type="button" class="chip" data-name="Bánh mì Ba Nhàn" data-unit="ổ">Bánh mì Ba Nhàn</button>
+              <button type="button" class="chip" data-name="Trứng" data-unit="vỉ">Trứng</button>
+              <button type="button" class="chip" data-name="Quầy thịt heo An" data-unit="kg">Thịt heo An</button>
+              <button type="button" class="chip" data-name="Tạp hoá Ngọc Như" data-unit="lô">Tạp hoá Ngọc Như</button>
+              <button type="button" class="chip" data-name="Rau" data-unit="phần">Rau</button>
+              <button type="button" class="chip" data-name="Chợ" data-unit="phần">Chợ</button>
+              <button type="button" class="chip" data-name="Bà Dì, Tài (Nhân công)" data-unit="ca">Bà Dì, Tài</button>
+              <button type="button" class="chip" data-name="Ăn sáng, Vé số, Gas" data-unit="phần">Ăn sáng / Gas</button>
             </div>
             <div class="field">
               <label class="field-label" for="mktName">Tên nguyên vật liệu</label>
@@ -349,6 +352,9 @@
               <span class="waterfall-val" style="color:var(--accent);" id="beBaseVal">0đ</span>
             </div>
           </div>
+
+          <!-- AI Tính số chảo cần bán để hòa vốn -->
+          <div id="aiBreakEvenPansBox" class="ai-pan-box"></div>
 
           <div class="disclaimer-box">
             <strong>Lưu ý:</strong> Chỉ mang tính tham khảo, thực tế có thể thay đổi tùy nguyên liệu tồn kho cuối ngày và chi phí phát sinh khác. Nếu cuối ngày còn âm, phần âm sẽ tự cộng vào mục tiêu ngày hôm sau.

@@ -2491,6 +2491,87 @@ body.role-admin .nav-item.admin-only {
 }
 
 /* ==========================================================================
+   AI BREAK-EVEN PAN ESTIMATOR PANEL
+   ========================================================================== */
+.ai-pan-box {
+  background: color-mix(in srgb, var(--bg-subtle) 75%, var(--accent-soft) 25%);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.ai-pan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ai-pan-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-pan-scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ai-scenario-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 10px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ai-scenario-tile.highlight {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ai-scenario-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.ai-scenario-num {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-scenario-sub {
+  font-size: 0.68rem;
+  color: var(--text-tertiary);
+}
+
+.ai-insight-tip {
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 9px 11px;
+  line-height: 1.48;
+}
+
+/* ==========================================================================
    PRINT / PDF RECEIPT STYLESHEET
    ========================================================================== */
 #printReceiptArea {

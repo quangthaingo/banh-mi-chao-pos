@@ -1426,6 +1426,98 @@ function renderAnalytics() {
   document.getElementById('beMarketVal').textContent = formatMoney(be.todayMarketCost);
   document.getElementById('beBaseVal').textContent = formatMoney(be.todayTarget);
 
+  // ==================== AI TÍNH SỐ CHẢO CẦN BÁN ĐỂ HÒA VỐN ====================
+  // Chuẩn tham chiếu theo thứ trong tuần rút ra từ 32 ngày thực tế Tháng 4/2026
+  const APRIL_DOW_BENCHMARK = {
+    0: { name: 'Chủ nhật', avgRev: 2964000, avgChi: 1994000, tip: 'Ngày bán mạnh nhất tuần (+32% lãi TB) — nên chuẩn bị đủ hàng Chảo Đặc Biệt & Bò Tiêu Đen.' },
+    1: { name: 'Thứ 2', avgRev: 2073000, avgChi: 1726000, tip: 'Đầu tuần sức mua vừa phải — kiểm soát tiền đi chợ quanh ~1,7 triệu để giữ biên lãi.' },
+    2: { name: 'Thứ 3', avgRev: 1772500, avgChi: 1597500, tip: 'Ngày thấp điểm nhất tuần (Tháng 4 từng lỗ vào Thứ 3) — nên nhập hàng tiết kiệm hơn 15–20%.' },
+    3: { name: 'Thứ 4', avgRev: 2122500, avgChi: 1815000, tip: 'Giữa tuần ổn định — nên giữ tổng chi dưới 1,8 triệu.' },
+    4: { name: 'Thứ 5', avgRev: 2326250, avgChi: 1836250, tip: 'Sức mua tăng tốt (biên lãi TB 21%) — mốc an toàn quanh ~55 chảo.' },
+    5: { name: 'Thứ 6', avgRev: 2435000, avgChi: 2063400, tip: 'Khách bắt đầu đông cuối tuần — chú ý kiểm soát chi nhập nguyên liệu không vượt 2,05 triệu.' },
+    6: { name: 'Thứ 7', avgRev: 2699000, avgChi: 2142600, tip: 'Cuối tuần doanh thu cao (+31% so với ngày thường) — ưu tiên gợi ý Chảo 38k để về đích nhanh.' }
+  };
+
+  // Tính số chảo đã bán hôm nay & Đơn giá TB thực tế / chảo (có tính kèm hiệu ứng topping trên mỗi chảo)
+  const todayBills = state.allBills.filter((b) => b.kitchenStatus !== 'cancelled' && b.date === state.today);
+  let todayMainPans = 0;
+  let todayMainRev = 0;
+  todayBills.forEach((b) => {
+    (b.items || []).forEach((it) => {
+      if (it.category === 'main') {
+        todayMainPans += Number(it.qty) || 0;
+        todayMainRev += (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+      }
+    });
+  });
+
+  // Nếu hôm nay đã có bán, dùng đơn giá TB thực tế / chảo; nếu chưa, lấy trung bình tất cả lịch sử hoặc 34.000đ chuẩn menu Ốp La Chảo 27
+  let avgPricePerPan = 34000;
+  if (todayMainPans >= 3 && be.todayRevenue > 0) {
+    avgPricePerPan = Math.round(be.todayRevenue / todayMainPans);
+  } else {
+    let histPans = 0;
+    let histRev = 0;
+    state.allBills.forEach((b) => {
+      if (b.kitchenStatus === 'cancelled') return;
+      let bp = 0;
+      (b.items || []).forEach((it) => { if (it.category === 'main') bp += Number(it.qty) || 0; });
+      if (bp > 0) { histPans += bp; histRev += Number(b.total) || 0; }
+    });
+    if (histPans > 0) avgPricePerPan = Math.round(histRev / histPans);
+  }
+
+  const remainingMoney = Math.max(0, be.todayTarget - be.todayRevenue);
+  const totalPansAvg = be.todayTarget > 0 ? Math.ceil(be.todayTarget / avgPricePerPan) : 0;
+  const remPansAvg = remainingMoney > 0 ? Math.ceil(remainingMoney / avgPricePerPan) : 0;
+  const remPansBestSeller = remainingMoney > 0 ? Math.ceil(remainingMoney / 38000) : 0;
+  const remPansStandard = remainingMoney > 0 ? Math.ceil(remainingMoney / 33000) : 0;
+
+  const dowInfo = APRIL_DOW_BENCHMARK[new Date().getDay()];
+  const costWarning =
+    be.todayMarketCost > dowInfo.avgChi * 1.12
+      ? ` ⚠️ Chi đi chợ hôm nay (${formatMoney(be.todayMarketCost)}) đang cao hơn TB ${dowInfo.name} (${formatMoney(dowInfo.avgChi)}).`
+      : '';
+
+  const aiBox = document.getElementById('aiBreakEvenPansBox');
+  if (aiBox) {
+    aiBox.innerHTML = `
+      <div class="ai-pan-header">
+        <span class="ai-pan-title">⚡ AI ước tính số chảo hòa vốn hôm nay</span>
+        <span class="badge badge-neutral">Đơn giá TB: ${formatMoney(avgPricePerPan)}/chảo</span>
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-secondary);">
+        Đã bán hôm nay: <strong style="color:var(--text-primary);">${todayMainPans} chảo</strong> ·
+        Tổng mục tiêu: <strong style="color:var(--accent);">${totalPansAvg} chảo</strong>
+        ${
+          remainingMoney > 0
+            ? `· Còn cần thêm <strong style="color:var(--danger);">${remPansAvg} chảo</strong> để hòa vốn`
+            : `· <strong style="color:var(--status-done);">Đã vượt điểm hòa vốn!</strong>`
+        }
+      </div>
+      <div class="ai-pan-scenarios">
+        <div class="ai-scenario-tile">
+          <span class="ai-scenario-label">Nếu bán Chảo 38k<br/>(Đặc biệt / Bò tiêu)</span>
+          <span class="ai-scenario-num">${remainingMoney > 0 ? remPansBestSeller : 0} chảo</span>
+          <span class="ai-scenario-sub">${remainingMoney > 0 ? 'còn lại (nhanh nhất)' : 'đã hòa vốn'}</span>
+        </div>
+        <div class="ai-scenario-tile highlight">
+          <span class="ai-scenario-label">Theo cơ cấu TB<br/>(${formatMoney(avgPricePerPan)}/chảo)</span>
+          <span class="ai-scenario-num">${remainingMoney > 0 ? remPansAvg : 0} chảo</span>
+          <span class="ai-scenario-sub">${remainingMoney > 0 ? 'dự báo sát thực tế' : 'đã hòa vốn'}</span>
+        </div>
+        <div class="ai-scenario-tile">
+          <span class="ai-scenario-label">Nếu bán Chảo 33k<br/>(Chảo 1 / Chảo 2)</span>
+          <span class="ai-scenario-num">${remainingMoney > 0 ? remPansStandard : 0} chảo</span>
+          <span class="ai-scenario-sub">${remainingMoney > 0 ? 'còn lại' : 'đã hòa vốn'}</span>
+        </div>
+      </div>
+      <div class="ai-insight-tip">
+        <strong>Gợi ý ${dowInfo.name} (từ dữ liệu 32 ngày Tháng 4):</strong> DT trung bình ${formatMoney(dowInfo.avgRev)} · Chi TB ${formatMoney(dowInfo.avgChi)}. ${dowInfo.tip}${costWarning}
+      </div>
+    `;
+  }
+
   const today = state.today;
   const yesterday = getTodayStr(-1);
   const weekAgo = getTodayStr(-6);
