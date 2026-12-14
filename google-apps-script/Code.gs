@@ -12,6 +12,7 @@
  */
 
 var TZ = 'Asia/Ho_Chi_Minh';
+var SPREADSHEET_ID = '1bBQrmPy_HkGu28ZRc2DoF6NL-beg3JBSu0Lvr2Wq2R0';
 
 var SHEETS = {
   MENU: 'Menu',
@@ -22,8 +23,12 @@ var SHEETS = {
   CONFIG: 'Config'
 };
 
+function getSpreadsheet_() {
+  return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
 function setupSheets() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
 
   // 1. Sheet Menu (Chuẩn Ốp La Chảo 27)
   var menuSheet = getOrCreateSheet_(ss, SHEETS.MENU);
@@ -242,7 +247,7 @@ function ensureInitialized_(ss) {
 }
 
 function getBootstrapData_(targetDate) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   ensureInitialized_(ss);
 
   var menu = readMenu_(ss);
@@ -405,7 +410,7 @@ function computeBreakEven_(allBills, allMarket, targetDate) {
  * ========================================================================== */
 
 function createBill_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   ensureInitialized_(ss);
 
   var billsSheet = ss.getSheetByName(SHEETS.BILLS);
@@ -488,7 +493,7 @@ function createBill_(data) {
  * Khách tại bàn gọi thêm món: cộng dồn vào bill đang phục vụ, giữ nguyên giờ checkInAt
  */
 function addItemsToBill_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var billsSheet = ss.getSheetByName(SHEETS.BILLS);
   var itemsSheet = ss.getSheetByName(SHEETS.BILL_ITEMS);
   var rows = billsSheet.getDataRange().getValues();
@@ -545,7 +550,7 @@ function addItemsToBill_(data) {
 }
 
 function updateBillStatus_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SHEETS.BILLS);
   var rows = sheet.getDataRange().getValues();
   var billId = String(data.id || '');
@@ -566,7 +571,7 @@ function updateBillStatus_(data) {
  * Thanh toán bill = Khách Check-out, tự động tính số phút phục vụ và giải phóng bàn
  */
 function payBill_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SHEETS.BILLS);
   var rows = sheet.getDataRange().getValues();
   var billId = String(data.id || '');
@@ -602,7 +607,7 @@ function payBill_(data) {
 }
 
 function cancelBill_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SHEETS.BILLS);
   var rows = sheet.getDataRange().getValues();
   var billId = String(data.id || '');
@@ -618,7 +623,7 @@ function cancelBill_(data) {
 }
 
 function addMarketItem_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   ensureInitialized_(ss);
   var sheet = ss.getSheetByName(SHEETS.DI_CHO);
   var dateStr = data.date || todayStr_();
@@ -639,7 +644,7 @@ function addMarketItem_(data) {
 }
 
 function deleteMarketItem_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SHEETS.DI_CHO);
   var rows = sheet.getDataRange().getValues();
   var id = String(data.id || '');
@@ -653,7 +658,7 @@ function deleteMarketItem_(data) {
 }
 
 function staffCheckIn_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = getOrCreateSheet_(ss, SHEETS.STAFF_SHIFTS);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['id', 'date', 'staff_name', 'check_in_at', 'checklist_ack_at', 'check_out_at', 'check_out_type']);
@@ -675,7 +680,7 @@ function staffCheckIn_(data) {
 }
 
 function staffCheckOut_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SHEETS.STAFF_SHIFTS);
   if (!sheet) return { ok: true };
   var rows = sheet.getDataRange().getValues();
@@ -692,7 +697,7 @@ function staffCheckOut_(data) {
 }
 
 function updateMenu_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SHEETS.MENU);
   var items = Array.isArray(data.menu) ? data.menu : [];
   if (!items.length) return { ok: false, error: 'Danh sách menu trống' };
@@ -714,7 +719,7 @@ function updateMenu_(data) {
 }
 
 function updateConfig_(data) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SHEETS.CONFIG);
   var rows = sheet.getDataRange().getValues();
   var rowMap = {};
