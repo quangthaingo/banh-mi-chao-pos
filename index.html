@@ -52,8 +52,12 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
           <span>Hòa vốn &amp; Thống kê</span>
         </button>
+        <button type="button" class="side-nav-btn admin-only" data-view="logs" id="sideLogs">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span>Lịch sử (Log)</span>
+        </button>
         <button type="button" class="side-nav-btn admin-only" data-view="settings" id="sideSettings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
           <span>Cài đặt</span>
         </button>
       </nav>
@@ -527,6 +531,56 @@
               </section>
             </aside>
           </div>
+        </section>
+
+        <!-- ============ VIEW 4B: LỊCH SỬ THAO TÁC (LOG - ADMIN) ============ -->
+        <section class="view-section" id="view-logs">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow">NHẬT KÝ VẬN HÀNH · QUẢN TRỊ VIÊN</div>
+              <h2>Lịch sử thao tác (Log)</h2>
+              <p class="heading-sub">Theo dõi chi tiết mọi thao tác của Nhân viên &amp; Quản trị viên theo thời gian thực.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshLogs">↻ Tải mới</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btnExportLogsCsv">Xuất CSV</button>
+            </div>
+          </div>
+
+          <div class="logs-kpi-grid" id="logsKpiGrid"></div>
+
+          <div class="card card-padded logs-filter-card">
+            <div class="logs-filter-row">
+              <div class="segmented" id="logRoleFilter">
+                <button type="button" class="segmented-btn active" data-log-role="all">Tất cả</button>
+                <button type="button" class="segmented-btn" data-log-role="staff">Nhân viên</button>
+                <button type="button" class="segmented-btn" data-log-role="admin">Quản lý</button>
+              </div>
+              <div class="segmented" id="logDateModeFilter">
+                <button type="button" class="segmented-btn active" data-log-date-mode="today">Hôm nay</button>
+                <button type="button" class="segmented-btn" data-log-date-mode="all">Tất cả ngày</button>
+              </div>
+              <input type="date" id="logDatePicker" class="input logs-date-input" aria-label="Chọn ngày xem log" />
+            </div>
+
+            <div class="chip-scroll" id="logTypeFilter">
+              <button type="button" class="chip active" data-log-type="all">Tất cả mục</button>
+              <button type="button" class="chip" data-log-type="order">Order</button>
+              <button type="button" class="chip" data-log-type="payment">Thanh toán</button>
+              <button type="button" class="chip" data-log-type="kitchen">Bếp</button>
+              <button type="button" class="chip" data-log-type="shift">Ca làm</button>
+              <button type="button" class="chip" data-log-type="market">Đi chợ</button>
+              <button type="button" class="chip" data-log-type="settings">Cài đặt</button>
+              <button type="button" class="chip" data-log-type="auth">Quyền</button>
+            </div>
+
+            <div class="logs-search-row">
+              <input type="search" id="logSearchInput" class="input" placeholder="Tìm theo tên bàn, mã bill, tên món, người thao tác..." />
+              <button type="button" class="btn btn-soft btn-sm" id="btnResetLogFilters">Đặt lại</button>
+            </div>
+          </div>
+
+          <div id="logsTimelineList" class="logs-timeline-wrap"></div>
         </section>
 
         <!-- ============ VIEW 5: CÀI ĐẶT (ADMIN) ============ -->

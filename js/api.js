@@ -196,7 +196,59 @@ function createInitialDemoDB() {
     admin_pin: '9999',
     shift_start: '06:00',
     shift_end: '12:00',
-    enforce_shift_hours: 'true'
+    enforce_shift_hours: 'true',
+    activity_logs_json: JSON.stringify([
+      {
+        id: 'LG-DEMO-5',
+        ts: `${today}T06:42:15+07:00`,
+        date: today,
+        role: 'staff',
+        actor: 'Nhân viên phục vụ',
+        type: 'order',
+        action: 'Tạo đơn mới',
+        detail: 'Bàn 1 · Bill #01 · 2× Chảo Đặc Biệt, 1× Bánh mì thêm · 80.000đ'
+      },
+      {
+        id: 'LG-DEMO-4',
+        ts: `${today}T06:35:08+07:00`,
+        date: today,
+        role: 'admin',
+        actor: 'Quản lý',
+        type: 'kitchen',
+        action: 'Cập nhật trạng thái bếp',
+        detail: 'Bàn 1 · Bill #01 · Chưa làm → Đang làm'
+      },
+      {
+        id: 'LG-DEMO-3',
+        ts: `${today}T06:18:40+07:00`,
+        date: today,
+        role: 'admin',
+        actor: 'Quản lý',
+        type: 'market',
+        action: 'Thêm khoản đi chợ',
+        detail: 'Thành Trinh · 1 lô · 480.000đ'
+      },
+      {
+        id: 'LG-DEMO-2',
+        ts: `${today}T06:05:12+07:00`,
+        date: today,
+        role: 'staff',
+        actor: 'Nhân viên phục vụ',
+        type: 'shift',
+        action: 'Vào ca & xác nhận Checklist',
+        detail: 'Bắt đầu ca sáng · Đã đọc hết quy trình vận hành'
+      },
+      {
+        id: 'LG-DEMO-1',
+        ts: `${yesterday}T10:55:00+07:00`,
+        date: yesterday,
+        role: 'admin',
+        actor: 'Quản lý',
+        type: 'payment',
+        action: 'Thu tiền & Check-out bàn',
+        detail: 'Tổng ca sáng hôm qua · 1.300.000đ · Tiền mặt'
+      }
+    ])
   };
 
   // Dữ liệu hôm qua: đi chợ 2.000.000đ, bán được 1.300.000đ => Âm 700.000đ chuyển sang hôm nay

@@ -43,6 +43,13 @@ const state = {
   pendingWrites: 0,
   writeChain: Promise.resolve(),
   idMap: {},
+  logs: [],
+  logFilterRole: 'all',
+  logFilterType: 'all',
+  logDateMode: 'today',
+  logDateValue: getTodayStr(0),
+  logSearch: '',
+  logSyncTimer: null,
   pollTimer: null,
   shiftTimer: null
 };
@@ -53,6 +60,7 @@ const VIEW_LABELS = {
   bills: 'Tình trạng Bill',
   market: 'Sổ Đi Chợ',
   analytics: 'Hòa vốn & Thống kê',
+  logs: 'Lịch sử (Log)',
   settings: 'Cài đặt'
 };
 
@@ -326,6 +334,12 @@ async function performStaffCheckout(type = 'manual') {
   api.saveShiftLocal(null);
 
   if (prev) {
+    logActivity(
+      'shift',
+      type === 'auto_12h' ? 'Tự động Checkout kết thúc ca' : 'Ra ca (Checkout)',
+      `Vào ca lúc ${formatClock(prev.checkInAt)} · Kết thúc lúc ${formatClock(new Date().toISOString())}`,
+      { role: 'staff', actor: prev.staffName || 'Nhân viên phục vụ' }
+    );
     try {
       await api.staffCheckOut({ shiftId: prev.shiftId, checkOutAt: new Date().toISOString(), checkOutType: type });
     } catch (e) {}
@@ -565,6 +579,12 @@ async function acknowledgeChecklist() {
         checklistAckAt: nowIso
       });
     } catch (e) {}
+    logActivity(
+      'shift',
+      'Vào ca & xác nhận Checklist',
+      `Bắt đầu ca lúc ${formatClock(state.activeShift.checkInAt)} · Đã đọc hết quy trình`,
+      { role: 'staff', actor: state.activeShift.staffName || 'Nhân viên phục vụ' }
+    );
     showToast(`Chào ${state.activeShift.staffName}! Chúc một ca bán thật tốt.`);
   }
 
@@ -600,6 +620,7 @@ async function loadData(silent = false) {
     state.allBills = data.allBills || state.bills;
     state.marketItems = data.marketItems || data.todayMarket || [];
     state.breakeven = data.breakeven || computeBreakEven(state.allBills, state.marketItems, state.today);
+    mergeLogsFromServer(state.config.activity_logs_json);
 
     if (api.isLive()) setSyncIndicator('live', 'Google Sheets');
     else setSyncIndicator('demo', 'Chế độ Demo');
@@ -614,6 +635,238 @@ async function loadData(silent = false) {
     state.syncing = false;
     if (btnRefresh) btnRefresh.classList.remove('spinning');
   }
+}
+
+/* ============================================================================
+ * ACTIVITY LOG ENGINE (SYNCED VIA GOOGLE SHEETS CONFIG + LOCALSTORAGE)
+ * ========================================================================== */
+const LOG_STORAGE_KEY = 'bmc_pos_logs_v1';
+const LOG_MAX_ITEMS = 220;
+
+const LOG_TYPE_META = {
+  order:    { label: 'Order',      icon: '✎' },
+  payment:  { label: 'Thanh toán', icon: '₫' },
+  kitchen:  { label: 'Bếp',        icon: '🍳' },
+  shift:    { label: 'Ca làm',     icon: '⏱' },
+  market:   { label: 'Đi chợ',     icon: '🛒' },
+  settings: { label: 'Cài đặt',    icon: '⚙' },
+  auth:     { label: 'Quyền',      icon: '🔑' }
+};
+
+function loadLocalLogs() {
+  try {
+    const raw = localStorage.getItem(LOG_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLocalLogs(list) {
+  try {
+    localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify((list || []).slice(0, LOG_MAX_ITEMS)));
+  } catch (e) {}
+}
+
+function dedupeAndSortLogs(lists) {
+  const byId = new Map();
+  lists.forEach((arr) => {
+    if (!Array.isArray(arr)) return;
+    arr.forEach((item) => {
+      if (item && item.id && item.ts) byId.set(item.id, item);
+    });
+  });
+  return Array.from(byId.values())
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))
+    .slice(0, LOG_MAX_ITEMS);
+}
+
+function mergeLogsFromServer(rawJson) {
+  let serverArr = [];
+  if (rawJson) {
+    try {
+      const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+      if (Array.isArray(parsed)) serverArr = parsed;
+    } catch (e) {}
+  }
+  const merged = dedupeAndSortLogs([serverArr, state.logs, loadLocalLogs()]);
+  state.logs = merged;
+  saveLocalLogs(merged);
+}
+
+function scheduleLogSync() {
+  if (state.logSyncTimer) clearTimeout(state.logSyncTimer);
+  state.logSyncTimer = setTimeout(() => {
+    state.logSyncTimer = null;
+    const payloadJson = JSON.stringify(state.logs.slice(0, LOG_MAX_ITEMS));
+    if (state.config) state.config.activity_logs_json = payloadJson;
+    queueWrite(
+      () => api.updateConfig({ activity_logs_json: payloadJson }),
+      () => {} // Lỗi mạng vẫn giữ nguyên log trong localStorage
+    );
+  }, 450);
+}
+
+function logActivity(type, action, detail = '', override = {}) {
+  const now = new Date();
+  const role = override.role || (state.role === 'admin' ? 'admin' : 'staff');
+  const actor = override.actor || (role === 'admin' ? 'Quản lý' : state.activeShift?.staffName || 'Nhân viên phục vụ');
+  const entry = {
+    id: `LG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    ts: now.toISOString(),
+    date: getTodayStr(0),
+    role,
+    actor,
+    type: LOG_TYPE_META[type] ? type : 'settings',
+    action: String(action || '').slice(0, 80),
+    detail: String(detail || '').slice(0, 180)
+  };
+  state.logs = dedupeAndSortLogs([[entry], state.logs, loadLocalLogs()]);
+  saveLocalLogs(state.logs);
+  if (state.activeView === 'logs') renderLogs();
+  scheduleLogSync();
+}
+
+function getFilteredLogs() {
+  const q = (state.logSearch || '').trim().toLowerCase();
+  const targetDate = state.logDateMode === 'today' ? state.today : state.logDateMode === 'pick' ? state.logDateValue : '';
+  return state.logs.filter((item) => {
+    if (state.logFilterRole !== 'all' && item.role !== state.logFilterRole) return false;
+    if (state.logFilterType !== 'all' && item.type !== state.logFilterType) return false;
+    if (targetDate && item.date !== targetDate) return false;
+    if (q) {
+      const hay = `${item.action || ''} ${item.detail || ''} ${item.actor || ''} ${LOG_TYPE_META[item.type]?.label || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderLogs() {
+  const kpiEl = document.getElementById('logsKpiGrid');
+  const listEl = document.getElementById('logsTimelineList');
+  const datePicker = document.getElementById('logDatePicker');
+  if (!kpiEl || !listEl) return;
+
+  if (datePicker && !datePicker.value) datePicker.value = state.logDateValue || state.today;
+
+  const filtered = getFilteredLogs();
+  const staffCount = filtered.filter((l) => l.role === 'staff').length;
+  const adminCount = filtered.filter((l) => l.role === 'admin').length;
+
+  kpiEl.innerHTML = `
+    <div class="card log-kpi-card">
+      <span class="log-kpi-label">Tổng thao tác</span>
+      <span class="log-kpi-val">${filtered.length}</span>
+    </div>
+    <div class="card log-kpi-card">
+      <span class="log-kpi-label">Nhân viên</span>
+      <span class="log-kpi-val staff">${staffCount}</span>
+    </div>
+    <div class="card log-kpi-card">
+      <span class="log-kpi-label">Quản lý (Admin)</span>
+      <span class="log-kpi-val admin">${adminCount}</span>
+    </div>
+  `;
+
+  if (!filtered.length) {
+    listEl.innerHTML = `
+      <div class="card empty-state">
+        <div class="empty-state-title">Chưa có lịch sử thao tác nào khớp bộ lọc</div>
+        <div class="empty-state-desc">Mọi thao tác order, thanh toán, đổi trạng thái bếp, đi chợ, ca làm và cài đặt sẽ tự động ghi lại tại đây.</div>
+      </div>
+    `;
+    return;
+  }
+
+  // Group by date
+  const groups = new Map();
+  filtered.forEach((item) => {
+    const d = item.date || (item.ts ? item.ts.slice(0, 10) : state.today);
+    if (!groups.has(d)) groups.set(d, []);
+    groups.get(d).push(item);
+  });
+
+  const yesterday = getTodayStr(-1);
+  const formatDateHeading = (d) => {
+    if (d === state.today) return `Hôm nay · ${formatDateVN(d)}`;
+    if (d === yesterday) return `Hôm qua · ${formatDateVN(d)}`;
+    return formatDateVN(d);
+  };
+
+  listEl.innerHTML = Array.from(groups.entries())
+    .map(([dateStr, items]) => {
+      const rowsHtml = items
+        .map((it) => {
+          const meta = LOG_TYPE_META[it.type] || LOG_TYPE_META.settings;
+          const isAdmin = it.role === 'admin';
+          const timeStr = it.ts
+            ? new Date(it.ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            : '';
+          return `
+            <div class="log-row">
+              <div class="log-type-icon ${escapeHtml(it.type)}" title="${escapeHtml(meta.label)}">${meta.icon}</div>
+              <div class="log-main">
+                <div class="log-title-line">
+                  <span class="log-action-text">${escapeHtml(it.action)}</span>
+                  <span class="log-role-pill ${isAdmin ? 'admin' : 'staff'}">${isAdmin ? 'Quản lý' : 'Nhân viên'}</span>
+                  <span class="log-actor-name">${escapeHtml(it.actor || '')}</span>
+                </div>
+                ${it.detail ? `<div class="log-detail-text">${escapeHtml(it.detail)}</div>` : ''}
+              </div>
+              <div class="log-time-col">${timeStr}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="log-date-group">
+          <div class="log-date-header">
+            <span>${formatDateHeading(dateStr)}</span>
+            <span>${items.length} thao tác</span>
+          </div>
+          <div class="card log-group-card">${rowsHtml}</div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function exportLogsCsv() {
+  const rows = getFilteredLogs();
+  if (!rows.length) {
+    showToast('Không có dòng log nào để xuất');
+    return;
+  }
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const header = ['Ngày', 'Giờ', 'Vai trò', 'Người thao tác', 'Nhóm', 'Hành động', 'Chi tiết'];
+  const lines = [header.map(esc).join(',')];
+  rows.forEach((it) => {
+    const timeStr = it.ts
+      ? new Date(it.ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      : '';
+    lines.push([
+      it.date || '',
+      timeStr,
+      it.role === 'admin' ? 'Quản lý' : 'Nhân viên',
+      it.actor || '',
+      LOG_TYPE_META[it.type]?.label || it.type,
+      it.action || '',
+      it.detail || ''
+    ].map(esc).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `OpLaChao27_Log_${state.today}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`Đã xuất ${rows.length} dòng lịch sử ra file CSV`);
 }
 
 /**
@@ -680,7 +933,7 @@ function applyRole(role) {
 
   localStorage.setItem('bmc_pos_session_v1', state.role);
 
-  const adminViews = ['market', 'analytics', 'settings'];
+  const adminViews = ['market', 'analytics', 'logs', 'settings'];
   if (state.role !== 'admin' && adminViews.includes(state.activeView)) {
     switchView('tables');
   } else {
@@ -693,7 +946,7 @@ function applyRole(role) {
 }
 
 function switchView(viewName) {
-  const adminViews = ['market', 'analytics', 'settings'];
+  const adminViews = ['market', 'analytics', 'logs', 'settings'];
   if (adminViews.includes(viewName) && state.role !== 'admin') {
     openRoleModal('admin');
     return;
@@ -720,6 +973,7 @@ function switchView(viewName) {
   if (viewName === 'bills') renderBills();
   if (viewName === 'market') renderMarket();
   if (viewName === 'analytics') renderAnalytics();
+  if (viewName === 'logs') renderLogs();
   if (viewName === 'settings') renderSettings();
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1273,6 +1527,12 @@ async function submitOrder(mode, triggerBtn) {
     if (note) existingTableBill.note = existingTableBill.note ? `${existingTableBill.note} | Gọi thêm: ${note}` : `Gọi thêm: ${note}`;
     existingTableBill.kitchenStatus = 'pending';
     targetBillId = existingTableBill.id;
+    const addedSummary = itemsPayload.map((it) => `${it.qty}× ${it.name}${it.eggStyle ? ` (${it.eggStyle})` : ''}`).join(', ');
+    logActivity(
+      'order',
+      'Gọi thêm món',
+      `${existingTableBill.tableName} · Bill #${String(existingTableBill.queueNo).padStart(2, '0')} · ${addedSummary} · Tổng mới ${formatMoney(existingTableBill.total)}`
+    );
     showToast(`Đã gọi thêm vào ${existingTableBill.tableName} (Bill #${String(existingTableBill.queueNo).padStart(2, '0')})`);
 
     queueWrite(
@@ -1299,6 +1559,12 @@ async function submitOrder(mode, triggerBtn) {
     state.bills.push(tempBill);
     if (state.allBills !== state.bills) state.allBills.push(tempBill);
     targetBillId = tempId;
+    const orderSummary = itemsPayload.map((it) => `${it.qty}× ${it.name}${it.eggStyle ? ` (${it.eggStyle})` : ''}`).join(', ');
+    logActivity(
+      'order',
+      'Tạo đơn mới',
+      `${tableName} · Bill #${String(tempBill.queueNo).padStart(2, '0')} · ${orderSummary} · ${formatMoney(tempBill.total)}`
+    );
     showToast(`Đã mở ${tableName} · Bill #${String(tempBill.queueNo).padStart(2, '0')} (Check-in ${formatClock(nowIso)})`);
 
     queueWrite(
@@ -1461,6 +1727,11 @@ async function handleBillStatusChange(billId, nextStatus) {
   renderBills();
   renderTables();
 
+  logActivity(
+    'kitchen',
+    'Cập nhật trạng thái bếp',
+    `${bill.tableName} · Bill #${String(bill.queueNo).padStart(2, '0')} · ${statusMeta(prevStatus).label} → ${statusMeta(nextStatus).label}`
+  );
   showToast(`Đơn #${String(bill.queueNo).padStart(2, '0')} → ${statusMeta(nextStatus).label}`, {
     undoLabel: 'Hoàn tác',
     onUndo: () => handleBillStatusChange(billId, prevStatus)
@@ -1635,6 +1906,12 @@ function renderCheckoutModal(bill) {
     closeModal('checkoutModal');
     closeModal('tableDetailModal');
     refreshAfterLocalChange();
+    const methodLabel = method === 'qr' ? 'Mã QR' : 'Tiền mặt';
+    logActivity(
+      'payment',
+      'Thu tiền & Check-out bàn',
+      `${bill.tableName} · Bill #${String(bill.queueNo).padStart(2, '0')} · ${formatMoney(bill.total)} · ${methodLabel} · Phục vụ ${durMin} phút`
+    );
     showToast(`Đã thu ${formatMoney(bill.total)} & trả bàn trống · Phục vụ ${durMin} phút`);
 
     // 2) Ghi Google Sheet ở nền
@@ -1654,6 +1931,7 @@ function renderCheckoutModal(bill) {
     btn.textContent = 'Đang tạo PDF...';
     try {
       const fileName = await exportBillToPdf(bill, state.config, state.checkoutMethod);
+      logActivity('payment', 'Xuất Bill PDF', `${bill.tableName} · Bill #${String(bill.queueNo).padStart(2, '0')} · ${formatMoney(bill.total)}`);
       showToast(`Đã tải xuống ${fileName}`);
     } catch (err) {
       showToast(`Không tạo được PDF: ${err.message}`);
@@ -1664,6 +1942,7 @@ function renderCheckoutModal(bill) {
   });
 
   document.getElementById('btnPrintBill').addEventListener('click', () => {
+    logActivity('payment', 'In Bill', `${bill.tableName} · Bill #${String(bill.queueNo).padStart(2, '0')} · ${formatMoney(bill.total)}`);
     printBillReceipt(bill, state.config, state.checkoutMethod);
   });
 }
@@ -2144,6 +2423,7 @@ function handlePinKey(key) {
     if (state.pinBuffer === adminPin) {
       applyRole('admin');
       closeModal('roleModal');
+      logActivity('auth', 'Đăng nhập quyền Quản lý (Admin)', 'Xác thực PIN quản trị thành công', { role: 'admin', actor: 'Quản lý' });
       showToast('Đã mở quyền Quản lý (Admin)');
     } else {
       document.getElementById('pinErrorMsg').textContent = 'Sai mã PIN, vui lòng thử lại!';
@@ -2170,6 +2450,7 @@ function renderAll(isSilentPoll = false) {
 
   if (state.activeView === 'market') renderMarket();
   if (state.activeView === 'analytics') renderAnalytics();
+  if (state.activeView === 'logs') renderLogs();
   if (state.activeView === 'settings' && !isSilentPoll) renderSettings();
 }
 
@@ -2234,6 +2515,9 @@ function bindEvents() {
     btn.addEventListener('click', () => handlePinKey(btn.dataset.key));
   });
   document.getElementById('btnConfirmUserRole').addEventListener('click', () => {
+    if (state.role === 'admin') {
+      logActivity('auth', 'Chuyển sang chế độ Nhân viên', 'Thoát quyền Quản lý về giao diện Nhân viên', { role: 'admin', actor: 'Quản lý' });
+    }
     applyRole('user');
     closeModal('roleModal');
   });
@@ -2336,7 +2620,14 @@ function bindEvents() {
     const delMktBtn = e.target.closest('[data-del-market]');
     if (delMktBtn) {
       try {
-        await api.deleteMarketItem(delMktBtn.dataset.delMarket);
+        const delId = delMktBtn.dataset.delMarket;
+        const target = state.marketItems.find((m) => m.id === delId);
+        await api.deleteMarketItem(delId);
+        logActivity(
+          'market',
+          'Xóa khoản đi chợ',
+          target ? `${target.itemName} · ${formatMoney(target.totalCost)} (${formatDateVN(target.date)})` : `ID ${delId}`
+        );
         await loadData(true);
         renderMarket();
         showToast('Đã xóa khoản đi chợ');
@@ -2389,16 +2680,23 @@ function bindEvents() {
       const totalCost = Number(mktTotalCost.value) || Math.round(qty * unitPrice);
       if (totalCost <= 0) { showToast('Vui lòng nhập thành tiền lớn hơn 0'); return; }
 
+      const itemName = document.getElementById('mktName').value.trim();
+      const unit = document.getElementById('mktUnit').value.trim() || 'lô';
       await api.addMarketItem({
         date: state.marketDate,
-        itemName: document.getElementById('mktName').value.trim(),
+        itemName,
         qty,
-        unit: document.getElementById('mktUnit').value.trim() || 'lô',
+        unit,
         unitPrice,
         totalCost,
         note: document.getElementById('mktNote').value.trim()
       });
 
+      logActivity(
+        'market',
+        'Thêm khoản đi chợ',
+        `${itemName} · ${qty} ${unit} · ${formatMoney(totalCost)} (${formatDateVN(state.marketDate)})`
+      );
       e.target.reset();
       mktQty.value = '1';
       document.getElementById('mktUnit').value = 'lô';
@@ -2498,6 +2796,7 @@ function bindEvents() {
       });
 
       state.pendingQrDataUrl = null;
+      logActivity('settings', 'Cập nhật thông tin quán & mã QR', `${document.getElementById('cfgShopName').value.trim() || 'Ốp La Chảo 27'} · ${document.getElementById('cfgShopPhone').value.trim()}`);
       await loadData(true);
       renderSettings();
       showToast('Đã lưu thông tin quán & mã QR');
@@ -2512,11 +2811,15 @@ function bindEvents() {
     const btn = e.currentTarget;
     btn.classList.add('is-loading');
     try {
+      const changed = [];
       const updatedMenu = state.menu.map((m) => {
         const input = document.querySelector(`[data-menu-price-id="${m.id}"]`);
-        return { ...m, price: input ? Number(input.value) || 0 : m.price };
+        const nextPrice = input ? Number(input.value) || 0 : m.price;
+        if (nextPrice !== m.price) changed.push(`${m.name}: ${formatMoney(m.price)} → ${formatMoney(nextPrice)}`);
+        return { ...m, price: nextPrice };
       });
       await api.updateMenu(updatedMenu);
+      logActivity('settings', 'Cập nhật bảng giá Menu', changed.length ? changed.join(' · ') : 'Lưu bảng giá Menu');
       await loadData(true);
       showToast('Đã cập nhật bảng giá Menu');
     } catch (err) {
@@ -2543,6 +2846,11 @@ function bindEvents() {
         shift_end: shiftEnd.replace(':', 'h'),
         enforce_shift_hours: enforceShift
       });
+      logActivity(
+        'settings',
+        'Cập nhật giờ ca & Mã PIN',
+        `Khung giờ ${shiftStart} – ${shiftEnd} · Giới hạn giờ: ${enforceShift === 'on' ? 'Bật' : 'Tắt'}`
+      );
       await loadData(false);
       showToast(
         enforceShift === 'off'
@@ -2623,6 +2931,8 @@ function bindEvents() {
     btn.classList.add('is-loading');
     try {
       await api.updateConfig({ checklist_json: JSON.stringify(data) });
+      const totalTasks = data.groups.reduce((s, g) => s + g.items.length, 0);
+      logActivity('settings', 'Cập nhật nội dung Checklist', `${data.groups.length} nhóm · ${totalTasks} đầu việc`);
       await loadData(true);
       renderSettings();
       showToast('Đã lưu nội dung Checklist mới!');
@@ -2636,6 +2946,68 @@ function bindEvents() {
   document.getElementById('btnPreviewChecklist').addEventListener('click', () => {
     openChecklistModal(false);
   });
+
+  // Activity Logs (Admin) filters & export
+  document.querySelectorAll('#logRoleFilter [data-log-role]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.logFilterRole = btn.dataset.logRole;
+      document.querySelectorAll('#logRoleFilter [data-log-role]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderLogs();
+    });
+  });
+
+  document.querySelectorAll('#logDateModeFilter [data-log-date-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.logDateMode = btn.dataset.logDateMode;
+      document.querySelectorAll('#logDateModeFilter [data-log-date-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderLogs();
+    });
+  });
+
+  const logDatePicker = document.getElementById('logDatePicker');
+  if (logDatePicker) {
+    logDatePicker.addEventListener('change', (e) => {
+      if (e.target.value) {
+        state.logDateMode = 'pick';
+        state.logDateValue = e.target.value;
+        document.querySelectorAll('#logDateModeFilter [data-log-date-mode]').forEach((b) => b.classList.remove('active'));
+        renderLogs();
+      }
+    });
+  }
+
+  document.querySelectorAll('#logTypeFilter [data-log-type]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.logFilterType = btn.dataset.logType;
+      document.querySelectorAll('#logTypeFilter [data-log-type]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderLogs();
+    });
+  });
+
+  const logSearchInput = document.getElementById('logSearchInput');
+  if (logSearchInput) {
+    logSearchInput.addEventListener('input', (e) => {
+      state.logSearch = e.target.value || '';
+      renderLogs();
+    });
+  }
+
+  document.getElementById('btnResetLogFilters')?.addEventListener('click', () => {
+    state.logFilterRole = 'all';
+    state.logFilterType = 'all';
+    state.logDateMode = 'today';
+    state.logDateValue = state.today;
+    state.logSearch = '';
+    if (logSearchInput) logSearchInput.value = '';
+    if (logDatePicker) logDatePicker.value = state.today;
+    document.querySelectorAll('#logRoleFilter [data-log-role]').forEach((b) => b.classList.toggle('active', b.dataset.logRole === 'all'));
+    document.querySelectorAll('#logDateModeFilter [data-log-date-mode]').forEach((b) => b.classList.toggle('active', b.dataset.logDateMode === 'today'));
+    document.querySelectorAll('#logTypeFilter [data-log-type]').forEach((b) => b.classList.toggle('active', b.dataset.logType === 'all'));
+    renderLogs();
+  });
+
+  document.getElementById('btnRefreshLogs')?.addEventListener('click', () => loadData(false));
+  document.getElementById('btnExportLogsCsv')?.addEventListener('click', exportLogsCsv);
 }
 
 /* ============================================================================
