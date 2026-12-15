@@ -39,8 +39,8 @@ function setupSheets() {
     menuSheet.appendRow(['chao_1', 'Chảo 1', 'main', 33000, '1 Trứng, 1 Viên Xíu Mại, Xúc Xích, Chả chiên, Pate, Salad dầu giấm, 1 Bánh mì', '', 'assets/menu/chao_1.jpg', true]);
     menuSheet.appendRow(['chao_2', 'Chảo 2', 'main', 33000, '1 Trứng, Bò, Pate, Salad dầu giấm, 1 Bánh mì', '', 'assets/menu/chao_2.jpg', true]);
     menuSheet.appendRow(['chao_3', 'Chảo 3', 'main', 28000, '1 Trứng, 1 Xíu mại, Pate, 2 Chả chiên, Salad dầu giấm, 1 Bánh mì', '', 'assets/menu/chao_3.jpg', true]);
-    menuSheet.appendRow(['banh_mi_them', 'Bánh mì thêm', 'addon', 5000, 'Ổ bánh mì nóng giòn', '', '', true]);
-    menuSheet.appendRow(['xiu_mai_them', 'Xíu mại thêm', 'addon', 10000, 'Viên xíu mại sốt cà chua', '', '', true]);
+    menuSheet.appendRow(['banh_mi_them', 'Bánh mì thêm', 'addon', 4000, 'Ổ bánh mì nóng giòn', '', '', true]);
+    menuSheet.appendRow(['xiu_mai_them', 'Xíu mại thêm', 'addon', 7000, 'Viên xíu mại sốt cà chua', '', '', true]);
     menuSheet.appendRow(['tra_xanh', 'Trà Xanh', 'drink', 15000, '', '', '', true]);
     menuSheet.appendRow(['pepsi', 'Pepsi', 'drink', 15000, '', '', '', true]);
     menuSheet.appendRow(['coca', 'Coca', 'drink', 15000, '', '', '', true]);

@@ -10,7 +10,7 @@ export const DEFAULT_QR_IMAGE = 'assets/shop-qr.jpg';
 
 const STORAGE_KEYS = {
   GAS_URL: 'bmc_pos_gas_url_v2',
-  DEMO_DB: 'bmc_pos_demo_db_v3',
+  DEMO_DB: 'bmc_pos_demo_db_v4',
   THEME: 'bmc_pos_theme_v1',
   SESSION: 'bmc_pos_session_v1',
   SHIFT: 'bmc_pos_staff_shift_v1'
@@ -159,7 +159,7 @@ function createInitialDemoDB() {
       id: 'banh_mi_them',
       name: 'Bánh mì thêm',
       category: 'addon',
-      price: 5000,
+      price: 4000,
       description: 'Ổ bánh mì nóng giòn',
       badge: '',
       image: '',
@@ -169,7 +169,7 @@ function createInitialDemoDB() {
       id: 'xiu_mai_them',
       name: 'Xíu mại thêm',
       category: 'addon',
-      price: 10000,
+      price: 7000,
       description: 'Viên xíu mại sốt cà chua',
       badge: '',
       image: '',
@@ -296,8 +296,8 @@ function createInitialDemoDB() {
         { itemId: 'chao_1', name: 'Chảo 1', category: 'main', eggStyle: 'Chín kỹ', qty: 8, unitPrice: 33000 },
         { itemId: 'chao_2', name: 'Chảo 2', category: 'main', eggStyle: 'Ốp la', qty: 6, unitPrice: 33000 },
         { itemId: 'chao_3', name: 'Chảo 3', category: 'main', eggStyle: 'Chín kỹ', qty: 4, unitPrice: 28000 },
-        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 4, unitPrice: 5000 },
-        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 2, unitPrice: 10000 }
+        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 4, unitPrice: 4000 },
+        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 2, unitPrice: 7000 }
       ],
       note: '',
       total: 1300000,
@@ -324,10 +324,10 @@ function createInitialDemoDB() {
       tableName: 'Bàn 2',
       items: [
         { itemId: 'chao_dac_biet', name: 'Chảo Đặc Biệt', category: 'main', eggStyle: 'Ốp la', qty: 2, unitPrice: 38000 },
-        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 1, unitPrice: 5000 }
+        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 1, unitPrice: 4000 }
       ],
       note: 'Ít hành, thêm tương ớt',
-      total: 81000,
+      total: 80000,
       kitchenStatus: 'done',
       paymentStatus: 'paid',
       paymentMethod: 'qr',
@@ -347,10 +347,10 @@ function createInitialDemoDB() {
       items: [
         { itemId: 'chao_bo_tieu_den', name: 'Chảo Bò Sốt Tiêu Đen', category: 'main', eggStyle: 'Ốp la', qty: 2, unitPrice: 38000 },
         { itemId: 'chao_1', name: 'Chảo 1', category: 'main', eggStyle: 'Chín kỹ', qty: 1, unitPrice: 33000 },
-        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 1, unitPrice: 10000 }
+        { itemId: 'xiu_mai_them', name: 'Xíu mại thêm', category: 'addon', eggStyle: '', qty: 1, unitPrice: 7000 }
       ],
       note: 'Bò làm chín vừa',
-      total: 119000,
+      total: 116000,
       kitchenStatus: 'cooking',
       paymentStatus: 'unpaid',
       paymentMethod: '',
@@ -370,10 +370,10 @@ function createInitialDemoDB() {
       items: [
         { itemId: 'chao_2', name: 'Chảo 2', category: 'main', eggStyle: 'Ốp la', qty: 1, unitPrice: 33000 },
         { itemId: 'chao_3', name: 'Chảo 3', category: 'main', eggStyle: 'Chín kỹ', qty: 1, unitPrice: 28000 },
-        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 2, unitPrice: 5000 }
+        { itemId: 'banh_mi_them', name: 'Bánh mì thêm', category: 'addon', eggStyle: '', qty: 2, unitPrice: 4000 }
       ],
       note: '',
-      total: 71000,
+      total: 69000,
       kitchenStatus: 'pending',
       paymentStatus: 'unpaid',
       paymentMethod: '',
