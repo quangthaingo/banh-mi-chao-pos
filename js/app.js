@@ -355,6 +355,26 @@ async function performStaffCheckout(type = 'manual') {
   }
 }
 
+async function performLogout() {
+  closeMobileDrawer();
+  if (state.role === 'admin') {
+    if (!confirm('Bạn có chắc muốn đăng xuất khỏi quyền Quản lý (Admin)?')) return;
+    logActivity('auth', 'Đăng xuất quyền Quản lý (Admin)', 'Thoát phiên Quản lý về màn hình đăng nhập ca', { role: 'admin', actor: 'Quản lý' });
+    state.activeShift = null;
+    api.saveShiftLocal(null);
+    applyRole('user');
+    showToast('Đã đăng xuất khỏi quyền Quản lý');
+    return;
+  }
+
+  if (state.activeShift) {
+    if (!confirm('Bạn có chắc muốn đăng xuất & kết thúc ca bán hiện tại?')) return;
+    await performStaffCheckout('manual');
+  } else {
+    updateShiftGateUI();
+  }
+}
+
 const DEFAULT_CHECKLIST = {
   subtitle: 'Ốp La Chảo 27 · Vị trí: Nhân viên phục vụ (06:00 – 10:40)',
   groups: [
@@ -2485,8 +2505,10 @@ function bindEvents() {
   document.getElementById('btnShiftGateAdmin').addEventListener('click', () => openRoleModal('admin'));
   document.getElementById('btnOpenChecklist').addEventListener('click', () => openChecklistModal(false));
   document.getElementById('btnStaffCheckout').addEventListener('click', () => {
-    if (confirm('Bạn có chắc muốn Checkout kết thúc ca bán ngay bây giờ?')) performStaffCheckout('manual');
+    performLogout();
   });
+  document.getElementById('btnLogout')?.addEventListener('click', performLogout);
+  document.getElementById('btnSidebarLogout')?.addEventListener('click', performLogout);
   document.getElementById('checklistScrollBody').addEventListener('scroll', updateChecklistScrollState);
   document.getElementById('btnAckChecklist').addEventListener('click', acknowledgeChecklist);
 

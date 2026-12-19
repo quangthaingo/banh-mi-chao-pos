@@ -664,9 +664,64 @@ body.role-admin .side-nav-btn.admin-only {
   background: currentColor;
 }
 
+.logout-pill-btn {
+  height: 35px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--danger);
+  box-shadow: var(--shadow-xs);
+  white-space: nowrap;
+  transition: transform 0.14s var(--ease-snappy), border-color 0.15s, background-color 0.15s;
+}
+
+.logout-pill-btn:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.logout-pill-btn:active {
+  transform: scale(0.95);
+}
+
+.sidebar-logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 700;
+  width: 100%;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.12s;
+}
+
+.sidebar-logout-btn:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.sidebar-logout-btn:active {
+  transform: scale(0.98);
+}
+
 @media (max-width: 767px) {
   #btnRefresh { display: none; }
-  #shiftClockBadge { display: none; }
+  #btnStaffCheckout { display: none !important; }
+  .logout-pill-btn { width: 35px; padding: 0; border-radius: 10px; }
+  .logout-pill-btn .logout-label { display: none; }
 }
 
 /* ==========================================================================

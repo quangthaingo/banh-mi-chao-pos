@@ -77,6 +77,11 @@
         <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="sidebarRoleText">Nhân viên ca sáng</div>
         <span class="ws-tag">Đổi</span>
       </button>
+
+      <button type="button" class="sidebar-logout-btn" id="btnSidebarLogout" title="Đăng xuất">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Đăng xuất</span>
+      </button>
     </aside>
 
     <button type="button" class="nav-shade" id="navShade" aria-label="Đóng menu"></button>
@@ -115,9 +120,8 @@
           <button type="button" class="icon-btn" id="btnOpenChecklist" title="Xem Checklist quy trình ca bán" aria-label="Xem Checklist">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </button>
-          <button type="button" class="shift-status-chip" id="btnStaffCheckout" style="display:none;" title="Checkout kết thúc ca bán">
+          <button type="button" class="shift-status-chip" id="btnStaffCheckout" style="display:none;" title="Giờ vào ca (chạm để đăng xuất / ra ca)">
             <span id="shiftClockBadge">Ca</span>
-            <span>Ra ca</span>
           </button>
           <button type="button" class="icon-btn" id="btnRefresh" title="Đồng bộ dữ liệu" aria-label="Đồng bộ dữ liệu">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
@@ -129,6 +133,10 @@
           <button type="button" class="role-pill-btn" id="btnRoleSwitch" title="Chuyển vai trò Nhân viên / Quản lý">
             <span class="role-badge-dot"></span>
             <span id="roleLabel">Nhân viên</span>
+          </button>
+          <button type="button" class="logout-pill-btn" id="btnLogout" title="Đăng xuất" aria-label="Đăng xuất">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span class="logout-label">Đăng xuất</span>
           </button>
         </div>
       </header>
