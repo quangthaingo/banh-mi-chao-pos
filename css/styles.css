@@ -792,6 +792,10 @@ body.role-admin .side-nav-btn.admin-only {
   margin-bottom: 16px;
 }
 
+body.role-user .hero-grid {
+  display: none;
+}
+
 .hero-card {
   position: relative;
   min-height: 196px;
