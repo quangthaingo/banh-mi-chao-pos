@@ -8,6 +8,8 @@ import {
   DEFAULT_QR_IMAGE
 } from './api.js';
 import { exportBillToPdf, printBillReceipt } from './pdf.js';
+import { createBillKanban } from './u255-kanban.js';
+import { createAdminNotifier } from './u290-notify.js';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -50,6 +52,9 @@ const state = {
   logDateValue: getTodayStr(0),
   logSearch: '',
   logSyncTimer: null,
+  kanbanBoard: null,
+  adminNotifier: null,
+  seenBillsSnap: null,
   pollTimer: null,
   shiftTimer: null
 };
@@ -637,6 +642,7 @@ async function loadData(silent = false) {
     state.config = data.config || {};
     if (!state.config.qr_image_url) state.config.qr_image_url = DEFAULT_QR_IMAGE;
     state.bills = (data.bills || []).sort((a, b) => a.queueNo - b.queueNo);
+    detectAndNotifyNewOrders(state.bills);
     state.allBills = data.allBills || state.bills;
     state.marketItems = data.marketItems || data.todayMarket || [];
     state.breakeven = data.breakeven || computeBreakEven(state.allBills, state.marketItems, state.today);
@@ -655,6 +661,45 @@ async function loadData(silent = false) {
     state.syncing = false;
     if (btnRefresh) btnRefresh.classList.remove('spinning');
   }
+}
+
+function detectAndNotifyNewOrders(bills) {
+  const nextSnap = new Map();
+  (bills || []).forEach((b) => {
+    nextSnap.set(b.id, (b.items || []).length);
+  });
+
+  if (!state.seenBillsSnap) {
+    state.seenBillsSnap = nextSnap;
+    return;
+  }
+
+  if (state.role === 'admin' && state.adminNotifier) {
+    for (const b of bills || []) {
+      const q = String(b.queueNo).padStart(2, '0');
+      const prevCount = state.seenBillsSnap.get(b.id);
+      if (prevCount === undefined) {
+        const isTakeaway = b.tableId === 'mang_ve';
+        const summary = (b.items || []).slice(0, 3).map((it) => `${it.qty}× ${it.name}`).join(', ');
+        state.adminNotifier.notifyOrder({
+          kind: isTakeaway ? 'takeaway' : 'new_order',
+          title: isTakeaway ? `Đơn Mang về mới · #${q}` : `Đơn mới · ${b.tableName} (#${q})`,
+          detail: `${summary} · ${formatMoney(b.total)}`
+        });
+        break;
+      } else if ((b.items || []).length > prevCount) {
+        const added = (b.items || []).slice(prevCount).map((it) => `${it.qty}× ${it.name}`).join(', ');
+        state.adminNotifier.notifyOrder({
+          kind: 'addon',
+          title: `Gọi thêm món · ${b.tableName} (#${q})`,
+          detail: `+ ${added} · Tổng ${formatMoney(b.total)}`
+        });
+        break;
+      }
+    }
+  }
+
+  state.seenBillsSnap = nextSnap;
 }
 
 /* ============================================================================
@@ -962,6 +1007,7 @@ function applyRole(role) {
     renderBills();
   }
 
+  if (state.adminNotifier) state.adminNotifier.setVisible(state.role === 'admin');
   updateShiftGateUI();
 }
 
@@ -1555,6 +1601,14 @@ async function submitOrder(mode, triggerBtn) {
       'Gọi thêm món',
       `${existingTableBill.tableName} · Bill #${String(existingTableBill.queueNo).padStart(2, '0')} · ${addedSummary} · Tổng mới ${formatMoney(existingTableBill.total)}`
     );
+    if (state.seenBillsSnap) state.seenBillsSnap.set(existingTableBill.id, existingTableBill.items.length);
+    if (state.role === 'admin' && state.adminNotifier) {
+      state.adminNotifier.notifyOrder({
+        kind: 'addon',
+        title: `Gọi thêm món · ${existingTableBill.tableName} (#${String(existingTableBill.queueNo).padStart(2, '0')})`,
+        detail: `+ ${addedSummary} · Tổng ${formatMoney(existingTableBill.total)}`
+      });
+    }
     showToast(`Đã gọi thêm vào ${existingTableBill.tableName} (Bill #${String(existingTableBill.queueNo).padStart(2, '0')})`);
 
     queueWrite(
@@ -1587,6 +1641,17 @@ async function submitOrder(mode, triggerBtn) {
       'Tạo đơn mới',
       `${tableName} · Bill #${String(tempBill.queueNo).padStart(2, '0')} · ${orderSummary} · ${formatMoney(tempBill.total)}`
     );
+    if (state.seenBillsSnap) state.seenBillsSnap.set(tempId, itemsPayload.length);
+    if (state.role === 'admin' && state.adminNotifier) {
+      const isTakeaway = tempBill.tableId === 'mang_ve';
+      state.adminNotifier.notifyOrder({
+        kind: isTakeaway ? 'takeaway' : 'new_order',
+        title: isTakeaway
+          ? `Đơn Mang về mới · #${String(tempBill.queueNo).padStart(2, '0')}`
+          : `Đơn mới · ${tableName} (#${String(tempBill.queueNo).padStart(2, '0')})`,
+        detail: `${orderSummary} · ${formatMoney(tempBill.total)}`
+      });
+    }
     showToast(`Đã mở ${tableName} · Bill #${String(tempBill.queueNo).padStart(2, '0')} (Check-in ${formatClock(nowIso)})`);
 
     queueWrite(
@@ -1600,6 +1665,7 @@ async function submitOrder(mode, triggerBtn) {
           state.idMap[tempId] = res.bill.id;
           tempBill.id = res.bill.id;
           tempBill.queueNo = res.bill.queueNo;
+          if (state.seenBillsSnap) state.seenBillsSnap.set(res.bill.id, itemsPayload.length);
         }
       },
       (err) => {
@@ -1699,51 +1765,31 @@ function buildBillCardHtml(bill, nextPendingId) {
 
 function renderBills() {
   const ordered = [...state.bills].sort((a, b) => a.queueNo - b.queueNo);
-  const pending = ordered.filter((b) => b.kitchenStatus === 'pending');
-  const cooking = ordered.filter((b) => b.kitchenStatus !== 'pending');
-  const cookingUnpaid = cooking.filter((b) => b.paymentStatus !== 'paid');
-  const activeCount = ordered.filter((b) => b.paymentStatus !== 'paid' || b.kitchenStatus === 'pending').length;
-
-  const cntAllEl = document.getElementById('cntAll');
-  const cntPendingEl = document.getElementById('cntPending');
-  const cntCookingEl = document.getElementById('cntCooking');
-  cntAllEl.textContent = ordered.length;
-  cntPendingEl.textContent = pending.length;
-  cntCookingEl.textContent = cooking.length;
-  cntAllEl.classList.toggle('has-alert', activeCount > 0);
-  cntPendingEl.classList.toggle('has-alert', pending.length > 0);
-  cntCookingEl.classList.toggle('has-alert', cookingUnpaid.length > 0);
-
-  const kbPendingEl = document.getElementById('kanbanCntPending');
-  const kbCookingEl = document.getElementById('kanbanCntCooking');
-  kbPendingEl.textContent = pending.length;
-  kbCookingEl.textContent = cooking.length;
-  kbPendingEl.classList.toggle('kanban-cnt-alert', pending.length > 0);
-  kbCookingEl.classList.toggle('kanban-cnt-alert', cookingUnpaid.length > 0);
+  const pending = ordered.filter((b) => b.kitchenStatus === 'pending' && b.paymentStatus !== 'paid');
+  const cooking = ordered.filter((b) => b.kitchenStatus !== 'pending' && b.paymentStatus !== 'paid');
+  const activeCount = pending.length + cooking.length;
 
   const sideCountEl = document.getElementById('sideActiveBillsCount');
-  sideCountEl.textContent = activeCount;
-  sideCountEl.classList.toggle('has-alert', activeCount > 0);
+  if (sideCountEl) {
+    sideCountEl.textContent = activeCount;
+    sideCountEl.classList.toggle('has-alert', activeCount > 0);
+  }
 
   const mobileBadge = document.getElementById('mobileActiveBillsBadge');
-  mobileBadge.textContent = activeCount;
-  mobileBadge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
-  mobileBadge.classList.toggle('has-alert', activeCount > 0);
+  if (mobileBadge) {
+    mobileBadge.textContent = activeCount;
+    mobileBadge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
+    mobileBadge.classList.toggle('has-alert', activeCount > 0);
+  }
 
-  const nextPendingId = pending.length ? pending[0].id : null;
-
-  let filtered = ordered;
-  if (state.billFilter === 'pending') filtered = pending;
-  else if (state.billFilter === 'cooking') filtered = cooking;
-
-  const mobileList = document.getElementById('billsListMobile');
-  mobileList.innerHTML = filtered.length
-    ? filtered.map((b) => buildBillCardHtml(b, nextPendingId)).join('')
-    : `<div class="card empty-state"><div class="empty-state-title">Chưa có bill ở mục này</div><div class="empty-state-desc">Các đơn mới tạo sẽ tự động xếp theo thứ tự khách đặt.</div></div>`;
-
-  const emptyCol = (txt) => `<div class="empty-state" style="padding:24px 8px;"><div class="empty-state-desc">${txt}</div></div>`;
-  document.getElementById('kanbanPending').innerHTML = pending.length ? pending.map((b) => buildBillCardHtml(b, nextPendingId)).join('') : emptyCol('Không có đơn chờ nhận');
-  document.getElementById('kanbanCooking').innerHTML = cooking.length ? cooking.map((b) => buildBillCardHtml(b, nextPendingId)).join('') : emptyCol('Chưa có đơn đang làm');
+  if (state.kanbanBoard) {
+    state.kanbanBoard.render(ordered, {
+      role: state.role,
+      formatMoney,
+      formatClock,
+      timeAgoVN
+    });
+  }
 }
 
 async function handleBillStatusChange(billId, nextStatus) {
@@ -3060,7 +3106,7 @@ function initTouchZoomGuard() {
     'touchend',
     (e) => {
       const now = Date.now();
-      const interactive = e.target && e.target.closest('button, a, input, select, textarea, label, [role="button"]');
+      const interactive = e.target && e.target.closest('button, a, input, select, textarea, label, [role="button"], .u255-cd');
       if (!interactive && now - lastTouchEnd <= 320) e.preventDefault();
       lastTouchEnd = now;
     },
@@ -3075,6 +3121,27 @@ function initTouchZoomGuard() {
 initTouchZoomGuard();
 initTheme();
 loadSavedShift();
+
+state.kanbanBoard = createBillKanban(document.getElementById('billsKanbanBoard'), {
+  onMove: (billId, fromCol, toCol) => {
+    if (toCol === 2) {
+      // Kéo vào cột "Đã thanh toán" -> mở cửa sổ Thanh toán để chọn Tiền mặt / QR
+      renderBills();
+      openCheckoutModal(billId);
+      return;
+    }
+    const nextStatus = toCol === 0 ? 'pending' : 'cooking';
+    handleBillStatusChange(billId, nextStatus);
+  },
+  onStaffDragBlocked: () => {
+    showToast('Chỉ Quản trị viên (Admin) mới được kéo đổi trạng thái đơn');
+  }
+});
+
+state.adminNotifier = createAdminNotifier(document.getElementById('adminNotifyWidget'), {
+  onOpenBills: () => switchView('bills')
+});
+
 bindEvents();
 
 const savedRole = localStorage.getItem('bmc_pos_session_v1');

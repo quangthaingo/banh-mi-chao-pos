@@ -15,6 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/u255-kanban.css" />
+  <link rel="stylesheet" href="css/u290-notify.css" />
 </head>
 <body class="role-user">
   <div class="app-layout">
@@ -312,7 +314,7 @@
             </div>
           </div>
 
-          <div class="bills-toolbar bills-mobile-only">
+          <div class="bills-toolbar bills-mobile-only" style="display:none;">
             <div class="segmented full-width" id="billStatusFilter">
               <button type="button" class="segmented-btn active" data-filter="all">Tất cả <span class="segmented-count" id="cntAll">0</span></button>
               <button type="button" class="segmented-btn" data-filter="pending">Chờ nhận <span class="segmented-count" id="cntPending">0</span></button>
@@ -320,24 +322,9 @@
             </div>
           </div>
 
-          <div class="bills-grid bills-mobile-only" id="billsListMobile"></div>
+          <div class="bills-grid bills-mobile-only" id="billsListMobile" style="display:none;"></div>
 
-          <div class="kanban-board" id="billsKanbanTablet">
-            <div class="kanban-col">
-              <div class="kanban-col-head">
-                <span class="badge badge-pending">1. Chờ nhận đơn</span>
-                <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntPending">0</span>
-              </div>
-              <div class="bills-grid" id="kanbanPending"></div>
-            </div>
-            <div class="kanban-col">
-              <div class="kanban-col-head">
-                <span class="badge badge-cooking">2. Đang làm</span>
-                <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntCooking">0</span>
-              </div>
-              <div class="bills-grid" id="kanbanCooking"></div>
-            </div>
-          </div>
+          <div id="billsKanbanBoard" aria-label="Bảng Kanban tình trạng Bill"></div>
         </section>
 
         <!-- ============ VIEW 3: SỔ ĐI CHỢ (ADMIN) ============ -->
@@ -916,6 +903,47 @@
         <button type="button" class="btn btn-primary btn-full" id="btnConfirmUserRole">Vào chế độ Nhân viên</button>
       </div>
     </div>
+  </div>
+
+  <!-- ==================== ADMIN ORDER NOTIFICATION WIDGET (Lucian #290) ==================== -->
+  <div class="ux u290" id="adminNotifyWidget" hidden>
+    <div class="u290-cd">
+      <div class="u290-bl" aria-hidden="true">
+        <svg viewBox="0 0 28 28"><path class="u290-bi" d="M7 19v-7a7 7 0 0 1 14 0v7l2 2.5H5zM11.5 24a2.6 2.6 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      </div>
+      <h4>Bật thông báo đơn mới?</h4>
+      <p>Hiện thông báo góc phải trên khi nhân viên tạo đơn mới, đơn mang về hoặc gọi thêm món.</p>
+      <div class="u290-bs">
+        <button type="button" class="u290-lt">Để sau</button>
+        <button type="button" class="u290-ok">Bật ngay</button>
+      </div>
+      <div class="u290-dn" role="status">✓ Đã bật thông báo đơn mới</div>
+    </div>
+
+    <div class="u290-bw" role="dialog" aria-hidden="true" aria-label="Xác nhận bật thông báo">
+      <p><i aria-hidden="true"></i><span>Ốp La Chảo 27 muốn gửi thông báo khi có đơn mới</span></p>
+      <div>
+        <button type="button" class="u290-bk" tabindex="-1">Chặn</button>
+        <button type="button" class="u290-al" tabindex="-1">Cho phép</button>
+      </div>
+    </div>
+
+    <div class="u290-ar" aria-hidden="true">
+      <svg viewBox="0 0 34 40"><path d="M26 36C14 34 8 24 10 8M4 14l6-7 6 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+
+    <div class="u290-nt" role="status" aria-live="polite" title="Chạm để xem Tình trạng Bill">
+      <div class="u290-nt-ico" aria-hidden="true">🔔</div>
+      <div class="u290-nt-body">
+        <b class="u290-nt-title">Có đơn hàng mới</b>
+        <span class="u290-nt-sub"></span>
+      </div>
+      <button type="button" class="u290-nt-close" aria-label="Đóng thông báo">✕</button>
+    </div>
+
+    <button type="button" class="u290-fb" aria-label="Cài đặt thông báo đơn mới" title="Thông báo đơn mới" tabindex="-1">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 19v-7a7 7 0 0 1 14 0v7l2 2.5H5zM11.5 24a2.6 2.6 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    </button>
   </div>
 
   <!-- ==================== TOAST CONTAINER ==================== -->
