@@ -55,6 +55,8 @@ const state = {
   kanbanBoard: null,
   adminNotifier: null,
   seenBillsSnap: null,
+  receivedItemCounts: {},
+  receivedSyncTimer: null,
   pollTimer: null,
   shiftTimer: null
 };
@@ -647,6 +649,7 @@ async function loadData(silent = false) {
     state.marketItems = data.marketItems || data.todayMarket || [];
     state.breakeven = data.breakeven || computeBreakEven(state.allBills, state.marketItems, state.today);
     mergeLogsFromServer(state.config.activity_logs_json);
+    mergeReceivedCountsFromServer(state.config.received_items_json);
 
     if (api.isLive()) setSyncIndicator('live', 'Google Sheets');
     else setSyncIndicator('demo', 'Chế độ Demo');
@@ -661,6 +664,73 @@ async function loadData(silent = false) {
     state.syncing = false;
     if (btnRefresh) btnRefresh.classList.remove('spinning');
   }
+}
+
+/* ============================================================================
+ * PER-ITEM KITCHEN STATE TRACKER (PHÂN BIỆT MÓN ĐÃ LÀM / MỚI GỌI THÊM)
+ * ========================================================================== */
+const RECEIVED_ITEMS_KEY = 'bmc_pos_received_items_v1';
+
+function loadLocalReceivedCounts() {
+  try {
+    const raw = localStorage.getItem(RECEIVED_ITEMS_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveLocalReceivedCounts(mapObj) {
+  try {
+    localStorage.setItem(RECEIVED_ITEMS_KEY, JSON.stringify(mapObj || {}));
+  } catch (e) {}
+}
+
+function mergeReceivedCountsFromServer(rawJson) {
+  let serverObj = {};
+  if (rawJson) {
+    try {
+      const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+      if (parsed && typeof parsed === 'object') serverObj = parsed;
+    } catch (e) {}
+  }
+  const merged = { ...loadLocalReceivedCounts(), ...state.receivedItemCounts, ...serverObj };
+  // Chỉ giữ các bill hôm nay để dữ liệu nhẹ
+  const todayIds = new Set((state.bills || []).map((b) => b.id));
+  const pruned = {};
+  Object.keys(merged).forEach((k) => {
+    if (!todayIds.size || todayIds.has(k)) pruned[k] = Number(merged[k]) || 0;
+  });
+  state.receivedItemCounts = pruned;
+  saveLocalReceivedCounts(pruned);
+}
+
+function setReceivedItemCount(billId, count) {
+  const id = resolveBillId(billId);
+  state.receivedItemCounts[id] = Math.max(0, Number(count) || 0);
+  if (id !== billId) state.receivedItemCounts[billId] = state.receivedItemCounts[id];
+  saveLocalReceivedCounts(state.receivedItemCounts);
+
+  if (state.receivedSyncTimer) clearTimeout(state.receivedSyncTimer);
+  state.receivedSyncTimer = setTimeout(() => {
+    state.receivedSyncTimer = null;
+    const payload = JSON.stringify(state.receivedItemCounts);
+    if (state.config) state.config.received_items_json = payload;
+    queueWrite(() => api.updateConfig({ received_items_json: payload }), () => {});
+  }, 400);
+}
+
+function getReceivedItemCount(bill) {
+  const items = bill.items || [];
+  if (bill.paymentStatus === 'paid' || bill.kitchenStatus !== 'pending') return items.length;
+  const resolvedId = resolveBillId(bill.id);
+  const stored = state.receivedItemCounts[resolvedId] ?? state.receivedItemCounts[bill.id];
+  if (stored !== undefined) return Math.min(items.length, Math.max(0, Number(stored) || 0));
+  // Dự phòng: nếu bill có món gọi thêm (isAddonOrder), các món trước đó được xem là đã nhận làm
+  const firstAddonIdx = items.findIndex((it) => it.isAddonOrder);
+  if (firstAddonIdx > 0) return firstAddonIdx;
+  return 0;
 }
 
 function detectAndNotifyNewOrders(bills) {
@@ -1235,27 +1305,35 @@ function handleTableTileClick(tableId) {
 
 function openTableDetailModal(tableInfo, bill) {
   const st = statusMeta(bill.kitchenStatus);
+  const items = bill.items || [];
+  const receivedCnt = getReceivedItemCount(bill);
+  const pendingCount = bill.kitchenStatus === 'pending' ? Math.max(0, items.length - receivedCnt) : 0;
+
   document.getElementById('tableDetailTitle').textContent = `${tableInfo.name} · Đang có khách`;
   document.getElementById('tableDetailSub').textContent = `Bill #${String(bill.queueNo).padStart(2, '0')} · Check-in lúc ${formatClock(bill.checkInAt || bill.createdAt)} (${timeAgoVN(bill.checkInAt || bill.createdAt)})`;
 
-  const itemsHtml = (bill.items || [])
-    .map(
-      (it) => `
-      <div class="receipt-row">
-        <span>
-          <strong>${it.qty}×</strong> ${escapeHtml(it.name)}
+  const itemsHtml = items
+    .map((it, idx) => {
+      const itemDone = bill.paymentStatus === 'paid' || bill.kitchenStatus !== 'pending' || idx < receivedCnt;
+      const pill = itemDone
+        ? `<span class="item-state-pill is-done">✓ Đã làm</span>`
+        : `<span class="item-state-pill is-pending">${it.isAddonOrder ? 'MỚI · Chưa làm' : 'Chưa làm'}</span>`;
+      return `
+      <div class="receipt-row ${itemDone ? 'is-item-done' : 'is-item-pending'}">
+        <span style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">
+          ${pill}
+          <span><strong>${it.qty}×</strong> ${escapeHtml(it.name)}</span>
           ${it.eggStyle ? `<span class="badge badge-neutral no-dot" style="font-size:0.66rem;padding:1px 6px;">${escapeHtml(it.eggStyle)}</span>` : ''}
-          ${it.isAddonOrder ? `<span class="badge badge-accent no-dot" style="font-size:0.64rem;padding:1px 6px;">+Thêm</span>` : ''}
         </span>
-        <span class="mono" style="font-weight:700;">${formatMoney(it.qty * it.unitPrice)}</span>
+        <span class="mono" style="font-weight:700;white-space:nowrap;">${formatMoney(it.qty * it.unitPrice)}</span>
       </div>
-    `
-    )
+    `;
+    })
     .join('');
 
   document.getElementById('tableDetailBody').innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <span class="badge ${st.cls}">Bếp: ${st.label}</span>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span class="badge ${st.cls}">Bếp: ${pendingCount > 0 && receivedCnt > 0 ? `Có ${pendingCount} món mới chưa làm` : st.label}</span>
       <span class="section-caption">Mã đơn: ${escapeHtml(bill.id)}</span>
     </div>
     <div class="receipt-card">
@@ -1263,7 +1341,7 @@ function openTableDetailModal(tableInfo, bill) {
       ${bill.note ? `<div style="font-size:0.78rem;color:var(--status-pending-text);padding-top:4px;">Ghi chú: ${escapeHtml(bill.note)}</div>` : ''}
       <div class="receipt-total-row">
         <span>Tổng tạm tính</span>
-        <span class="mono" style="font-size:1.2rem;color:var(--accent);">${formatMoney(bill.total)}</span>
+        <span class="mono" style="font-size:1.25rem;color:var(--accent);">${formatMoney(bill.total)}</span>
       </div>
     </div>
   `;
@@ -1273,7 +1351,7 @@ function openTableDetailModal(tableInfo, bill) {
       <button type="button" class="btn btn-primary btn-full" id="btnTableAddMore">
         + Gọi thêm
       </button>
-      <button type="button" class="btn btn-dark btn-full" id="btnTableCheckout">
+      <button type="button" class="btn btn-success btn-full" id="btnTableCheckout">
         Tính tiền
       </button>
     </div>
@@ -1585,6 +1663,10 @@ async function submitOrder(mode, triggerBtn) {
 
   if (existingTableBill) {
     // ---- Gọi thêm món: cập nhật ngay trên giao diện ----
+    const prevItemsLen = (existingTableBill.items || []).length;
+    if (existingTableBill.kitchenStatus !== 'pending') {
+      setReceivedItemCount(existingTableBill.id, prevItemsLen);
+    }
     const snapshot = {
       items: [...(existingTableBill.items || [])], total: existingTableBill.total,
       note: existingTableBill.note, kitchenStatus: existingTableBill.kitchenStatus
@@ -1787,7 +1869,8 @@ function renderBills() {
       role: state.role,
       formatMoney,
       formatClock,
-      timeAgoVN
+      timeAgoVN,
+      getReceivedCount: getReceivedItemCount
     });
   }
 }
@@ -1796,8 +1879,14 @@ async function handleBillStatusChange(billId, nextStatus) {
   const bill = state.bills.find((b) => b.id === billId);
   if (!bill) return;
   const prevStatus = bill.kitchenStatus;
+  const prevReceived = getReceivedItemCount(bill);
 
   bill.kitchenStatus = nextStatus;
+  if (nextStatus === 'cooking') {
+    setReceivedItemCount(bill.id, (bill.items || []).length);
+  } else if (nextStatus === 'pending') {
+    setReceivedItemCount(bill.id, 0);
+  }
   renderBills();
   renderTables();
 
@@ -1808,7 +1897,10 @@ async function handleBillStatusChange(billId, nextStatus) {
   );
   showToast(`Đơn #${String(bill.queueNo).padStart(2, '0')} → ${statusMeta(nextStatus).label}`, {
     undoLabel: 'Hoàn tác',
-    onUndo: () => handleBillStatusChange(billId, prevStatus)
+    onUndo: () => {
+      setReceivedItemCount(bill.id, prevReceived);
+      handleBillStatusChange(billId, prevStatus);
+    }
   });
 
   queueWrite(

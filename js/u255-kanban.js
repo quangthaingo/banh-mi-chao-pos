@@ -232,39 +232,55 @@ export function createBillKanban(rootEl, handlers = {}) {
     const formatMoney = opts.formatMoney || ((n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`);
     const formatClock = opts.formatClock || (() => '');
     const timeAgoVN = opts.timeAgoVN || (() => '');
+    const getReceivedCount =
+      opts.getReceivedCount ||
+      ((b) => (b.paymentStatus === 'paid' || b.kitchenStatus !== 'pending' ? (b.items || []).length : 0));
 
     (bills || []).forEach((bill) => {
       const isPaid = bill.paymentStatus === 'paid';
       const colIdx = isPaid ? 2 : bill.kitchenStatus === 'pending' ? 0 : 1;
       const isTakeaway = bill.tableId === 'mang_ve';
       const canAddMore = !isPaid && !isTakeaway && bill.tableId;
-      const hasAddon = (bill.items || []).some((it) => it.isAddonOrder);
+      const items = bill.items || [];
+      const receivedCnt = getReceivedCount(bill);
+      const pendingNewCount = colIdx === 0 ? Math.max(0, items.length - receivedCnt) : 0;
+      const isAddonWaiting = colIdx === 0 && receivedCnt > 0 && pendingNewCount > 0;
 
-      const tagText = isTakeaway ? 'Mang về' : hasAddon ? '+ Gọi thêm' : 'Tại quán';
-      const tagColor = isTakeaway ? '#F59E0B' : hasAddon ? '#EC4899' : '#0EA5E9';
+      const tagText = isAddonWaiting
+        ? `+ Gọi thêm (${pendingNewCount} món mới)`
+        : isTakeaway
+          ? 'Mang về'
+          : 'Tại quán';
+      const tagColor = isAddonWaiting ? '#E05263' : isTakeaway ? '#F59E0B' : '#0EA5E9';
 
       const checkInStr = formatClock(bill.checkInAt || bill.createdAt);
       const timeMeta = bill.checkOutAt
         ? `Vào ${checkInStr} → Ra ${formatClock(bill.checkOutAt)} (${bill.serviceDurationMin || 1}p)`
         : `Vào ${checkInStr} · ${timeAgoVN(bill.checkInAt || bill.createdAt)}`;
 
-      const itemsHtml = (bill.items || [])
-        .map(
-          (it) =>
-            `<div class="u255-cd-item"><span><strong>${it.qty}×</strong> ${escapeHtml(it.name)}${
-              it.eggStyle ? ` <em>(${escapeHtml(it.eggStyle)})</em>` : ''
-            }${it.isAddonOrder ? ' <strong>+Thêm</strong>' : ''}</span><span>${formatMoney(
-              it.qty * it.unitPrice
-            )}</span></div>`
-        )
+      const itemsHtml = items
+        .map((it, idx) => {
+          const itemDone = isPaid || colIdx !== 0 || idx < receivedCnt;
+          const rowCls = itemDone ? 'is-done' : 'is-pending';
+          const stateBadge = itemDone
+            ? `<span class="u255-item-st is-done">✓ Đã làm</span>`
+            : `<span class="u255-item-st is-pending">${it.isAddonOrder ? 'MỚI · Chưa làm' : 'Chưa làm'}</span>`;
+          return `<div class="u255-cd-item ${rowCls}"><div class="u255-cd-item-left">${stateBadge}<span><strong>${it.qty}×</strong> ${escapeHtml(it.name)}${
+            it.eggStyle ? ` <em>(${escapeHtml(it.eggStyle)})</em>` : ''
+          }</span></div><span style="white-space:nowrap;">${formatMoney(it.qty * it.unitPrice)}</span></div>`;
+        })
         .join('');
 
       let primaryBtn = '';
       if (currentRole === 'admin' && colIdx === 0) {
-        primaryBtn = `<button type="button" class="btn btn-primary btn-sm" data-bill-status="${bill.id}" data-next="cooking">✓ Nhận đơn</button>`;
+        primaryBtn = `<button type="button" class="btn btn-primary btn-sm" data-bill-status="${bill.id}" data-next="cooking">${isAddonWaiting ? '✓ Nhận món thêm' : '✓ Nhận đơn'}</button>`;
       } else if (canAddMore) {
         primaryBtn = `<button type="button" class="btn btn-soft btn-sm" data-add-more-table="${escapeHtml(bill.tableId)}">+ Gọi thêm</button>`;
       }
+
+      const checkoutBtn = `<button type="button" class="btn ${isPaid ? 'btn-secondary' : 'btn-success'} btn-sm" data-open-checkout="${bill.id}">${isPaid ? 'Xem / PDF' : 'Tính tiền'}</button>`;
+      const payLabel = isPaid ? (bill.paymentMethod === 'qr' ? 'Đã TT · QR' : 'Đã TT · Tiền mặt') : 'Chưa thanh toán';
+      const actionsCls = primaryBtn ? 'u255-cd-actions' : 'u255-cd-actions single-action';
 
       const card = document.createElement('div');
       card.className = `u255-cd${currentRole !== 'admin' || isPaid ? ' is-readonly' : ''}`;
@@ -288,12 +304,13 @@ export function createBillKanban(rootEl, handlers = {}) {
         <div class="u255-cd-items">${itemsHtml}</div>
         ${bill.note ? `<div class="u255-cd-note">Ghi chú: ${escapeHtml(bill.note)}</div>` : ''}
         <div class="u255-cd-foot">
-          <span class="u255-cd-price">${formatMoney(bill.total)}</span>
-          <div class="u255-cd-actions">
+          <div class="u255-cd-price-row">
+            <span class="u255-cd-price">${formatMoney(bill.total)}</span>
+            <span class="badge ${isPaid ? 'badge-done' : 'badge-neutral'}">${payLabel}</span>
+          </div>
+          <div class="${actionsCls}">
             ${primaryBtn}
-            <button type="button" class="btn ${isPaid ? 'btn-secondary' : 'btn-dark'} btn-sm" data-open-checkout="${bill.id}">
-              ${isPaid ? 'Xem / PDF' : 'Tính tiền'}
-            </button>
+            ${checkoutBtn}
           </div>
         </div>
       `;

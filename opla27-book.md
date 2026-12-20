@@ -42,7 +42,16 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-20 — Tối ưu số liệu lớn cho Mobile/Tablet, tạo Skill & Nhật ký `opla27-book.md`
+### 2026-12-20 — Phân biệt món Đã làm / Mới gọi thêm & Cân đối nút Gọi thêm / Tính tiền xanh lá
+- **Phân biệt rõ từng món khi khách gọi thêm trên đơn đang phục vụ (`js/app.js`, `js/u255-kanban.js`):**
+  - Theo dõi mốc số lượng món đã nhận (`received_items_json` đồng bộ nền qua Google Sheets + `localStorage`).
+  - Khi bàn đang phục vụ (`Đang làm`) gọi thêm món mới, đơn quay về cột **Chờ nhận đơn** với nhãn đỏ `+ Gọi thêm (X món mới)`: các món đợt trước hiển thị mờ nhẹ kèm nhãn **`✓ Đã làm`**, còn các món mới gọi thêm được tô nền nổi bật kèm nhãn đỏ **`MỚI · Chưa làm`** — hiển thị đồng bộ trên cả **Kanban** và **Cửa sổ chi tiết bàn**.
+  - Nút quầy tự đổi thành **`✓ Nhận món thêm`** để nhận nhanh các món mới.
+- **Cân chỉnh 2 nút `+ Gọi thêm` & `Tính tiền` (`css/styles.css`, `css/u255-kanban.css`):**
+  - Chia đều tỷ lệ **50% / 50%** (`grid-template-columns: repeat(2, 1fr)`), canh giữa & canh đều cả trên thẻ Kanban lẫn cửa sổ chi tiết bàn (`min-height: 40–46px`).
+  - Đổi nút **`Tính tiền`** sang **màu xanh lá cây nổi bật (`#16a34a`)** chữ trắng đậm dễ nhận diện ngoài trời.
+
+### 2026-12-20 (`a480bc5`) — Tối ưu số liệu lớn cho Mobile/Tablet, tạo Skill & Nhật ký `opla27-book.md`
 - **Tối ưu hiển thị số liệu lớn (`css/styles.css`, `css/u255-kanban.css`):**
   - Nâng cỡ chữ số liệu KPI (`.metric-value` lên `1.48rem`/`1.62rem`, `.log-kpi-val` lên `1.5rem`), tổng tiền bàn (`.table-tile-amount` lên `1.22rem`), giá món (`.menu-card-price` lên `1.08rem`, `.addon-price` lên `0.94rem`), tổng giỏ hàng mobile (`.mobile-cart-total` lên `1.16rem`).
   - Nâng kích thước nút tăng/giảm số lượng `.step-btn` từ `30px` lên `36×36px` và chữ số lượng `.step-val` lên `1.04rem` cho thao tác ngón tay cái.

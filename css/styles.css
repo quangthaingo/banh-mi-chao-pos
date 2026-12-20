@@ -1315,8 +1315,59 @@ body.role-user .hero-grid {
 }
 
 .btn-success {
-  background: var(--status-done);
+  background: #16a34a;
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
+}
+
+.btn-success:hover {
+  background: #15803d;
+}
+
+.item-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.item-state-pill.is-done {
+  background: var(--status-done-bg);
+  color: var(--status-done-text);
+}
+
+.item-state-pill.is-pending {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.receipt-row.is-item-pending {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+}
+
+.receipt-row.is-item-done {
+  opacity: 0.78;
+}
+
+#tableDetailFooter .form-grid-2 {
+  width: 100%;
+  gap: 10px;
+}
+
+#tableDetailFooter .form-grid-2 .btn {
+  min-height: 46px;
+  font-size: 0.94rem;
+  font-weight: 800;
+  justify-content: center;
+  text-align: center;
 }
 
 .btn-danger-soft {
