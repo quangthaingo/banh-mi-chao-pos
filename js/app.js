@@ -3244,9 +3244,6 @@ state.kanbanBoard = createBillKanban(document.getElementById('billsKanbanBoard')
     }
     const nextStatus = toCol === 0 ? 'pending' : 'cooking';
     handleBillStatusChange(billId, nextStatus);
-  },
-  onStaffDragBlocked: () => {
-    showToast('Chỉ Quản trị viên (Admin) mới được kéo đổi trạng thái đơn');
   }
 });
 

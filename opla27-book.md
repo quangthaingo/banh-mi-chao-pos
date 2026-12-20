@@ -42,7 +42,10 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-20 — 3 nút cố định chuyển trạng thái Kanban & Tách bảng thống kê Gọi thêm (xếp nhiều → ít)
+### 2026-12-20 — Tắt thông báo khi nhân viên chạm/kéo thẻ Kanban (`js/app.js`)
+- Vẫn giữ nguyên cơ chế không cho Nhân viên kéo đổi trạng thái đơn trên Kanban, nhưng bỏ thông báo popup *"Chỉ Quản trị viên (Admin) mới được kéo đổi trạng thái đơn"* để tránh che màn hình khi nhân viên cuộn trang trên điện thoại.
+
+### 2026-12-20 (`38a7611`) — 3 nút cố định chuyển trạng thái Kanban & Tách bảng thống kê Gọi thêm (xếp nhiều → ít)
 - **3 nút bấm cố định phía trên Kanban trên điện thoại/máy tính bảng (`css/u255-kanban.css`, `js/u255-kanban.js`):**
   - Thêm thanh 3 nút dính cố định (`position: sticky`) phía trên danh sách đơn: **`Chờ nhận`** · **`Đang làm`** · **`Đã TT`** (kèm số đếm màu đỏ khi có đơn chờ/đang làm).
   - Bỏ thao tác phải trượt ngón tay ngang trên điện thoại; bấm nút nào là mở gọn đúng danh sách trạng thái đó 100% chiều rộng màn hình.
