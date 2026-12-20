@@ -2547,7 +2547,82 @@ body.role-admin .nav-item.admin-only { display: flex; }
   }
 
   .metric-value {
-    font-size: 1.42rem;
+    font-size: 1.62rem;
+  }
+}
+
+/* ==========================================================================
+   MOBILE & TABLET LEGIBILITY + LARGE NUMBERS OPTIMIZATION (opla27-book)
+   ========================================================================== */
+.metric-value {
+  font-size: 1.48rem;
+  letter-spacing: -0.03em;
+}
+
+.table-tile-name {
+  font-size: 1.04rem;
+}
+
+.table-tile-amount {
+  font-size: 1.22rem;
+  line-height: 1.25;
+}
+
+.menu-card-price {
+  font-size: 1.08rem;
+}
+
+.addon-price {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 1.18rem;
+}
+
+.step-val {
+  min-width: 26px;
+  font-size: 1.04rem;
+}
+
+.mobile-cart-total {
+  font-size: 1.16rem;
+}
+
+.receipt-total-row {
+  font-size: 1.08rem;
+}
+
+.log-kpi-val {
+  font-size: 1.5rem;
+}
+
+.breakeven-big-value,
+.be-diff-value {
+  font-size: clamp(1.65rem, 5vw, 2.2rem);
+}
+
+.market-total-val,
+.stat-money-val {
+  font-size: 1.18rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .metric-value {
+    font-size: 1.38rem;
+  }
+  .log-kpi-val {
+    font-size: 1.32rem;
+  }
+  .table-tile-amount {
+    font-size: 1.15rem;
   }
 }
 

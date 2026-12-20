@@ -48,17 +48,21 @@
 
 @media (max-width: 900px) {
   .u255-bd {
-    grid-template-columns: repeat(3, minmax(255px, 1fr));
+    grid-template-columns: repeat(3, minmax(82vw, 1fr));
     overflow-x: auto;
-    padding-bottom: 4px;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
     -webkit-overflow-scrolling: touch;
+  }
+  .u255-col {
+    scroll-snap-align: start;
   }
 }
 
 .u255-col {
   position: relative;
-  min-height: 220px;
-  padding: 10px 9px;
+  min-height: 240px;
+  padding: 11px 10px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--ux-surface) 62%, transparent);
   box-shadow: inset 0 0 0 1px var(--ux-line);
@@ -73,31 +77,31 @@
 .u255-ch {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 2px 4px 10px;
-  font-size: 0.78rem;
+  gap: 8px;
+  padding: 2px 4px 11px;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--ux-ink-2);
 }
 
 .u255-ch i {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
 .u255-ch b {
   margin-left: auto;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
   border-radius: 8px;
   background: var(--ux-surface);
   color: var(--ux-ink-2);
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   font-weight: 800;
-  line-height: 20px;
+  line-height: 24px;
   text-align: center;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 1px var(--ux-line);
@@ -120,18 +124,18 @@
 }
 
 .u255-empty {
-  padding: 24px 10px;
+  padding: 26px 10px;
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--ux-ink-3);
 }
 
 .u255-cd {
   position: relative;
-  margin-bottom: 8px;
-  padding: 11px 11px 10px;
-  border-radius: 13px;
+  margin-bottom: 10px;
+  padding: 13px 13px 12px;
+  border-radius: 14px;
   background: var(--ux-surface);
   box-shadow: 0 0 0 1px var(--ux-line), 0 2px 4px -2px var(--ux-shadow-strong);
   cursor: grab;
@@ -154,12 +158,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding-right: 20px;
+  padding-right: 22px;
 }
 
 .u255-cd-title {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.98rem;
   line-height: 1.35;
   font-weight: 800;
   color: var(--ux-ink);
@@ -168,52 +172,52 @@
 }
 
 .u255-cd-time {
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--ux-ink-3);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .u255-cd-items {
-  margin-top: 7px;
-  padding-top: 7px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--ux-line);
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 0.75rem;
+  gap: 4px;
+  font-size: 0.84rem;
   color: var(--ux-ink-2);
 }
 
 .u255-cd-item {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .u255-cd-note {
-  margin-top: 6px;
-  padding: 4px 7px;
-  border-radius: 7px;
+  margin-top: 7px;
+  padding: 5px 8px;
+  border-radius: 8px;
   background: var(--status-pending-bg);
   color: var(--status-pending-text);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   font-weight: 600;
 }
 
 .u255-cd-foot {
-  margin-top: 8px;
-  padding-top: 7px;
+  margin-top: 10px;
+  padding-top: 9px;
   border-top: 1px solid var(--ux-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .u255-cd-price {
-  font-size: 0.86rem;
+  font-size: 1.08rem;
   font-weight: 800;
   color: var(--ux-accent);
   font-variant-numeric: tabular-nums;
@@ -221,10 +225,10 @@
 
 .u255-tag {
   display: inline-block;
-  margin-top: 5px;
-  padding: 2px 8px;
+  margin-top: 6px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #ffffff;
 }
@@ -232,8 +236,14 @@
 .u255-cd-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-wrap: wrap;
+}
+
+.u255-cd-actions .btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.8rem;
 }
 
 .u255-cd em.u255-chk {
