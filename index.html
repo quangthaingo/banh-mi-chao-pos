@@ -315,9 +315,8 @@
           <div class="bills-toolbar bills-mobile-only">
             <div class="segmented full-width" id="billStatusFilter">
               <button type="button" class="segmented-btn active" data-filter="all">Tất cả <span class="segmented-count" id="cntAll">0</span></button>
-              <button type="button" class="segmented-btn" data-filter="pending">Chưa làm <span class="segmented-count" id="cntPending">0</span></button>
+              <button type="button" class="segmented-btn" data-filter="pending">Chờ nhận <span class="segmented-count" id="cntPending">0</span></button>
               <button type="button" class="segmented-btn" data-filter="cooking">Đang làm <span class="segmented-count" id="cntCooking">0</span></button>
-              <button type="button" class="segmented-btn" data-filter="done">Đã làm <span class="segmented-count" id="cntDone">0</span></button>
             </div>
           </div>
 
@@ -326,24 +325,17 @@
           <div class="kanban-board" id="billsKanbanTablet">
             <div class="kanban-col">
               <div class="kanban-col-head">
-                <span class="badge badge-pending">Chưa làm</span>
+                <span class="badge badge-pending">1. Chờ nhận đơn</span>
                 <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntPending">0</span>
               </div>
               <div class="bills-grid" id="kanbanPending"></div>
             </div>
             <div class="kanban-col">
               <div class="kanban-col-head">
-                <span class="badge badge-cooking">Đang làm</span>
+                <span class="badge badge-cooking">2. Đang làm</span>
                 <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntCooking">0</span>
               </div>
               <div class="bills-grid" id="kanbanCooking"></div>
-            </div>
-            <div class="kanban-col">
-              <div class="kanban-col-head">
-                <span class="badge badge-done">Đã làm</span>
-                <span class="mono" style="font-size:0.82rem;font-weight:800;" id="kanbanCntDone">0</span>
-              </div>
-              <div class="bills-grid" id="kanbanDone"></div>
             </div>
           </div>
         </section>

@@ -1055,9 +1055,9 @@ function renderTables() {
 
   const ordered = [...state.bills].sort((a, b) => a.queueNo - b.queueNo);
   const pendingBills = ordered.filter((b) => b.kitchenStatus === 'pending');
-  const cookingBills = ordered.filter((b) => b.kitchenStatus === 'cooking');
-  const doneBills = ordered.filter((b) => b.kitchenStatus === 'done');
-  const waitingKitchen = pendingBills.length + cookingBills.length;
+  const cookingUnpaidBills = ordered.filter((b) => b.kitchenStatus !== 'pending' && b.paymentStatus !== 'paid');
+  const paidBills = ordered.filter((b) => b.paymentStatus === 'paid');
+  const activeKitchen = pendingBills.length + cookingUnpaidBills.length;
   const todayRev = ordered.reduce((s, b) => s + (Number(b.total) || 0), 0);
 
   document.getElementById('sideOccupiedCount').textContent = occupiedCount;
@@ -1071,8 +1071,8 @@ function renderTables() {
       ? `Đang phục vụ <strong>${occupiedCount} bàn</strong>,<br>còn ${freeCount} bàn trống.`
       : `Cả <strong>${freeCount} bàn</strong> đang trống,<br>sẵn sàng đón khách!`;
   document.getElementById('heroOverviewSub').textContent =
-    waitingKitchen > 0
-      ? `Hiện có ${waitingKitchen} đơn đang xử lý tại bếp · Tổng ${ordered.length} đơn hôm nay.`
+    activeKitchen > 0
+      ? `Hiện có ${pendingBills.length} đơn chờ nhận · ${cookingUnpaidBills.length} đơn đang làm · Tổng ${ordered.length} đơn hôm nay.`
       : `Bếp đang rảnh tay · Tổng ${ordered.length} đơn hôm nay.`;
 
   // Warm Peach Briefing Card
@@ -1080,18 +1080,18 @@ function renderTables() {
   document.getElementById('briefMonthTag').textContent = `THG ${nowD.getMonth() + 1}`;
   document.getElementById('briefDayNum').textContent = String(nowD.getDate());
 
-  const nextBill = pendingBills[0] || cookingBills[0] || null;
+  const nextBill = pendingBills[0] || cookingUnpaidBills[0] || null;
   if (nextBill) {
     document.getElementById('briefNextQueue').textContent = `#${String(nextBill.queueNo).padStart(2, '0')} · ${nextBill.tableName}`;
     document.getElementById('briefHeadline').textContent =
       pendingBills.length > 0
-        ? `Còn ${pendingBills.length} đơn chưa làm và ${cookingBills.length} đơn đang nấu`
-        : `Đang nấu ${cookingBills.length} đơn tại bếp`;
+        ? `Còn ${pendingBills.length} đơn chờ quầy nhận`
+        : `Đang làm ${cookingUnpaidBills.length} đơn tại bếp`;
     document.getElementById('briefCopy').textContent = `Đơn ưu tiên vào lúc ${formatClock(nextBill.checkInAt || nextBill.createdAt)} (${formatMoney(nextBill.total)}).`;
   } else {
     document.getElementById('briefNextQueue').textContent = 'Bếp đã xong';
-    document.getElementById('briefHeadline').textContent = 'Không có đơn tồn chờ bếp';
-    document.getElementById('briefCopy').textContent = `Đã hoàn thành ${doneBills.length} đơn trong ca hôm nay.`;
+    document.getElementById('briefHeadline').textContent = 'Không có đơn chờ nhận';
+    document.getElementById('briefCopy').textContent = `Đã thanh toán ${paidBills.length} đơn trong ca hôm nay.`;
   }
 
   // 4 Sculpted 3D Metric Cards (Client Desk signature)
@@ -1107,12 +1107,12 @@ function renderTables() {
   const fourthCard =
     state.role === 'admin'
       ? metricTile('Doanh thu hôm nay', formatMoney(todayRev), `${ordered.length} bill · Xem phân tích`, 'check', 'data-view="analytics"')
-      : metricTile('Đã hoàn thành', `${doneBills.length} đơn`, `Trên tổng ${ordered.length} đơn hôm nay`, 'check', 'data-view="bills"');
+      : metricTile('Đã thanh toán', `${paidBills.length} đơn`, `Trên tổng ${ordered.length} đơn hôm nay`, 'check', 'data-view="bills"');
 
   document.getElementById('overviewMetrics').innerHTML =
     metricTile('Đang có khách', `${occupiedCount} bàn`, `Trên tổng ${TABLE_LAYOUT.length} bàn quán`, 'file', 'data-scroll-floor="1"') +
     metricTile('Bàn đang trống', `${freeCount} bàn`, 'Chạm bàn để lên order', 'bolt', 'data-view="order"') +
-    metricTile('Đơn chờ bếp', `${waitingKitchen} đơn`, `${pendingBills.length} chưa làm · ${cookingBills.length} đang làm`, 'clock', 'data-view="bills"') +
+    metricTile('Đơn đang xử lý', `${activeKitchen} đơn`, `${pendingBills.length} chờ nhận · ${cookingUnpaidBills.length} đang làm`, 'clock', 'data-view="bills"') +
     fourthCard;
 
   // Render 10 table tiles in 2 zones
@@ -1223,12 +1223,14 @@ function openTableDetailModal(tableInfo, bill) {
   `;
 
   document.getElementById('tableDetailFooter').innerHTML = `
-    <button type="button" class="btn btn-primary btn-full" id="btnTableAddMore">
-      + Gọi thêm món cho ${escapeHtml(tableInfo.name)}
-    </button>
-    <button type="button" class="btn btn-dark btn-full" id="btnTableCheckout">
-      Tính tiền &amp; Check-out ${escapeHtml(tableInfo.name)}
-    </button>
+    <div class="form-grid-2">
+      <button type="button" class="btn btn-primary btn-full" id="btnTableAddMore">
+        + Gọi thêm
+      </button>
+      <button type="button" class="btn btn-dark btn-full" id="btnTableCheckout">
+        Tính tiền
+      </button>
+    </div>
   `;
 
   document.getElementById('btnTableAddMore').addEventListener('click', () => {
@@ -1621,9 +1623,8 @@ async function submitOrder(mode, triggerBtn) {
  * VIEW 2: TÌNH TRẠNG BILL
  * ========================================================================== */
 function statusMeta(status) {
-  if (status === 'cooking') return { label: 'Đang làm', cls: 'badge-cooking' };
-  if (status === 'done') return { label: 'Đã làm', cls: 'badge-done' };
-  return { label: 'Chưa làm', cls: 'badge-pending' };
+  if (status === 'pending') return { label: 'Chờ nhận đơn', cls: 'badge-pending' };
+  return { label: 'Đang làm', cls: 'badge-cooking' };
 }
 
 function buildBillCardHtml(bill, nextPendingId) {
@@ -1631,6 +1632,7 @@ function buildBillCardHtml(bill, nextPendingId) {
   const isNext = bill.id === nextPendingId;
   const isPaid = bill.paymentStatus === 'paid';
   const payLabel = isPaid ? (bill.paymentMethod === 'qr' ? 'Đã TT · QR' : 'Đã TT · Tiền mặt') : 'Chưa thanh toán';
+  const canAddMore = !isPaid && bill.tableId && bill.tableId !== 'mang_ve';
 
   const checkInStr = formatClock(bill.checkInAt || bill.createdAt);
   const checkOutStr = bill.checkOutAt
@@ -1653,15 +1655,11 @@ function buildBillCardHtml(bill, nextPendingId) {
     )
     .join('');
 
-  let adminActionHtml = '';
-  if (state.role === 'admin') {
-    if (bill.kitchenStatus === 'pending') {
-      adminActionHtml = `<button type="button" class="btn btn-primary btn-sm" data-bill-status="${bill.id}" data-next="cooking">Bắt đầu làm →</button>`;
-    } else if (bill.kitchenStatus === 'cooking') {
-      adminActionHtml = `<button type="button" class="btn btn-success btn-sm" data-bill-status="${bill.id}" data-next="done">✓ Đã làm xong</button>`;
-    } else {
-      adminActionHtml = `<button type="button" class="btn btn-soft btn-sm" data-bill-status="${bill.id}" data-next="cooking">↺ Mở lại</button>`;
-    }
+  let primaryActionHtml = '';
+  if (state.role === 'admin' && bill.kitchenStatus === 'pending') {
+    primaryActionHtml = `<button type="button" class="btn btn-primary btn-sm" data-bill-status="${bill.id}" data-next="cooking">✓ Nhận đơn</button>`;
+  } else if (canAddMore) {
+    primaryActionHtml = `<button type="button" class="btn btn-soft btn-sm" data-add-more-table="${escapeHtml(bill.tableId)}">+ Gọi thêm</button>`;
   }
 
   return `
@@ -1675,8 +1673,8 @@ function buildBillCardHtml(bill, nextPendingId) {
           </div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
-          <span class="badge ${st.cls}">${st.label}</span>
-          ${isNext ? `<span class="badge badge-pending no-dot" style="font-size:0.64rem;">Làm tiếp theo</span>` : ''}
+          <span class="badge ${isPaid ? 'badge-done' : st.cls}">${isPaid ? 'Đã thanh toán' : st.label}</span>
+          ${isNext ? `<span class="badge badge-pending no-dot" style="font-size:0.64rem;">Nhận tiếp theo</span>` : ''}
         </div>
       </div>
 
@@ -1689,8 +1687,8 @@ function buildBillCardHtml(bill, nextPendingId) {
           <span class="badge ${isPaid ? 'badge-done' : 'badge-neutral'}" style="margin-top:3px;width:fit-content;">${payLabel}</span>
         </div>
         <div class="bill-actions-row">
-          ${adminActionHtml}
-          <button type="button" class="btn btn-secondary btn-sm" data-open-checkout="${bill.id}">
+          ${primaryActionHtml}
+          <button type="button" class="btn ${isPaid ? 'btn-secondary' : 'btn-dark'} btn-sm" data-open-checkout="${bill.id}">
             ${isPaid ? 'Xem / PDF' : 'Tính tiền'}
           </button>
         </div>
@@ -1702,30 +1700,26 @@ function buildBillCardHtml(bill, nextPendingId) {
 function renderBills() {
   const ordered = [...state.bills].sort((a, b) => a.queueNo - b.queueNo);
   const pending = ordered.filter((b) => b.kitchenStatus === 'pending');
-  const cooking = ordered.filter((b) => b.kitchenStatus === 'cooking');
-  const done = ordered.filter((b) => b.kitchenStatus === 'done');
-  const activeCount = pending.length + cooking.length;
+  const cooking = ordered.filter((b) => b.kitchenStatus !== 'pending');
+  const cookingUnpaid = cooking.filter((b) => b.paymentStatus !== 'paid');
+  const activeCount = ordered.filter((b) => b.paymentStatus !== 'paid' || b.kitchenStatus === 'pending').length;
 
   const cntAllEl = document.getElementById('cntAll');
   const cntPendingEl = document.getElementById('cntPending');
   const cntCookingEl = document.getElementById('cntCooking');
-  const cntDoneEl = document.getElementById('cntDone');
   cntAllEl.textContent = ordered.length;
   cntPendingEl.textContent = pending.length;
   cntCookingEl.textContent = cooking.length;
-  cntDoneEl.textContent = done.length;
   cntAllEl.classList.toggle('has-alert', activeCount > 0);
   cntPendingEl.classList.toggle('has-alert', pending.length > 0);
-  cntCookingEl.classList.toggle('has-alert', cooking.length > 0);
+  cntCookingEl.classList.toggle('has-alert', cookingUnpaid.length > 0);
 
   const kbPendingEl = document.getElementById('kanbanCntPending');
   const kbCookingEl = document.getElementById('kanbanCntCooking');
-  const kbDoneEl = document.getElementById('kanbanCntDone');
   kbPendingEl.textContent = pending.length;
   kbCookingEl.textContent = cooking.length;
-  kbDoneEl.textContent = done.length;
   kbPendingEl.classList.toggle('kanban-cnt-alert', pending.length > 0);
-  kbCookingEl.classList.toggle('kanban-cnt-alert', cooking.length > 0);
+  kbCookingEl.classList.toggle('kanban-cnt-alert', cookingUnpaid.length > 0);
 
   const sideCountEl = document.getElementById('sideActiveBillsCount');
   sideCountEl.textContent = activeCount;
@@ -1741,7 +1735,6 @@ function renderBills() {
   let filtered = ordered;
   if (state.billFilter === 'pending') filtered = pending;
   else if (state.billFilter === 'cooking') filtered = cooking;
-  else if (state.billFilter === 'done') filtered = done;
 
   const mobileList = document.getElementById('billsListMobile');
   mobileList.innerHTML = filtered.length
@@ -1749,9 +1742,8 @@ function renderBills() {
     : `<div class="card empty-state"><div class="empty-state-title">Chưa có bill ở mục này</div><div class="empty-state-desc">Các đơn mới tạo sẽ tự động xếp theo thứ tự khách đặt.</div></div>`;
 
   const emptyCol = (txt) => `<div class="empty-state" style="padding:24px 8px;"><div class="empty-state-desc">${txt}</div></div>`;
-  document.getElementById('kanbanPending').innerHTML = pending.length ? pending.map((b) => buildBillCardHtml(b, nextPendingId)).join('') : emptyCol('Không có đơn chờ làm');
-  document.getElementById('kanbanCooking').innerHTML = cooking.length ? cooking.map((b) => buildBillCardHtml(b, nextPendingId)).join('') : emptyCol('Bếp đang trống');
-  document.getElementById('kanbanDone').innerHTML = done.length ? done.map((b) => buildBillCardHtml(b, nextPendingId)).join('') : emptyCol('Chưa có đơn hoàn thành');
+  document.getElementById('kanbanPending').innerHTML = pending.length ? pending.map((b) => buildBillCardHtml(b, nextPendingId)).join('') : emptyCol('Không có đơn chờ nhận');
+  document.getElementById('kanbanCooking').innerHTML = cooking.length ? cooking.map((b) => buildBillCardHtml(b, nextPendingId)).join('') : emptyCol('Chưa có đơn đang làm');
 }
 
 async function handleBillStatusChange(billId, nextStatus) {
@@ -2652,6 +2644,17 @@ function bindEvents() {
     const checkoutBtn = e.target.closest('[data-open-checkout]');
     if (checkoutBtn) {
       openCheckoutModal(checkoutBtn.dataset.openCheckout);
+      return;
+    }
+
+    const addMoreBtn = e.target.closest('[data-add-more-table]');
+    if (addMoreBtn) {
+      const tbl = TABLE_LAYOUT.find((t) => t.id === addMoreBtn.dataset.addMoreTable);
+      if (tbl) {
+        selectOrderTable(tbl.id, tbl.name);
+        switchView('order');
+        showToast(`Đang gọi thêm món cho ${tbl.name}`);
+      }
       return;
     }
 
