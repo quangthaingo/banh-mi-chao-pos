@@ -381,6 +381,14 @@ body.role-admin .side-nav-btn.admin-only {
   color: #ffffff;
 }
 
+.nav-count.has-alert,
+.side-nav-btn.active .nav-count.has-alert {
+  background: var(--danger);
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28);
+}
+
 /* Occupied Tables Quick List in Sidebar (like YOUR CLIENTS) */
 .side-table-dot {
   width: 7px;
@@ -1194,6 +1202,21 @@ body.role-user .hero-grid {
 .segmented-btn.active .segmented-count {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.segmented-count.has-alert,
+.segmented-btn.active .segmented-count.has-alert {
+  background: var(--danger);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.kanban-cnt-alert {
+  background: var(--danger-bg);
+  color: var(--danger);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-weight: 800;
 }
 
 /* Chips */
@@ -2232,6 +2255,11 @@ body.role-admin .nav-item.admin-only { display: flex; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.nav-badge.has-alert {
+  background: var(--danger);
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
 }
 
 /* ==========================================================================

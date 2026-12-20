@@ -1706,19 +1706,35 @@ function renderBills() {
   const done = ordered.filter((b) => b.kitchenStatus === 'done');
   const activeCount = pending.length + cooking.length;
 
-  document.getElementById('cntAll').textContent = ordered.length;
-  document.getElementById('cntPending').textContent = pending.length;
-  document.getElementById('cntCooking').textContent = cooking.length;
-  document.getElementById('cntDone').textContent = done.length;
+  const cntAllEl = document.getElementById('cntAll');
+  const cntPendingEl = document.getElementById('cntPending');
+  const cntCookingEl = document.getElementById('cntCooking');
+  const cntDoneEl = document.getElementById('cntDone');
+  cntAllEl.textContent = ordered.length;
+  cntPendingEl.textContent = pending.length;
+  cntCookingEl.textContent = cooking.length;
+  cntDoneEl.textContent = done.length;
+  cntAllEl.classList.toggle('has-alert', activeCount > 0);
+  cntPendingEl.classList.toggle('has-alert', pending.length > 0);
+  cntCookingEl.classList.toggle('has-alert', cooking.length > 0);
 
-  document.getElementById('kanbanCntPending').textContent = pending.length;
-  document.getElementById('kanbanCntCooking').textContent = cooking.length;
-  document.getElementById('kanbanCntDone').textContent = done.length;
+  const kbPendingEl = document.getElementById('kanbanCntPending');
+  const kbCookingEl = document.getElementById('kanbanCntCooking');
+  const kbDoneEl = document.getElementById('kanbanCntDone');
+  kbPendingEl.textContent = pending.length;
+  kbCookingEl.textContent = cooking.length;
+  kbDoneEl.textContent = done.length;
+  kbPendingEl.classList.toggle('kanban-cnt-alert', pending.length > 0);
+  kbCookingEl.classList.toggle('kanban-cnt-alert', cooking.length > 0);
 
-  document.getElementById('sideActiveBillsCount').textContent = activeCount;
+  const sideCountEl = document.getElementById('sideActiveBillsCount');
+  sideCountEl.textContent = activeCount;
+  sideCountEl.classList.toggle('has-alert', activeCount > 0);
+
   const mobileBadge = document.getElementById('mobileActiveBillsBadge');
   mobileBadge.textContent = activeCount;
   mobileBadge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
+  mobileBadge.classList.toggle('has-alert', activeCount > 0);
 
   const nextPendingId = pending.length ? pending[0].id : null;
 
