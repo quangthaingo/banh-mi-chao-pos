@@ -1,9 +1,9 @@
 // Lucian UX/UI Prompt #255 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#255
 
 const COL_META = [
-  { key: 'pending', label: 'Chờ nhận đơn', color: '#E05263', empty: 'Không có đơn chờ nhận' },
-  { key: 'cooking', label: 'Đang làm', color: '#4263EC', empty: 'Chưa có đơn đang làm' },
-  { key: 'paid', label: 'Đã thanh toán', color: '#10B981', empty: 'Chưa có đơn thanh toán' }
+  { key: 'pending', label: 'Chờ nhận đơn', shortLabel: 'Chờ nhận', color: '#E05263', empty: 'Không có đơn chờ nhận' },
+  { key: 'cooking', label: 'Đang làm', shortLabel: 'Đang làm', color: '#4263EC', empty: 'Chưa có đơn đang làm' },
+  { key: 'paid', label: 'Đã thanh toán', shortLabel: 'Đã TT', color: '#10B981', empty: 'Chưa có đơn thanh toán' }
 ];
 
 function escapeHtml(str) {
@@ -18,13 +18,29 @@ export function createBillKanban(rootEl, handlers = {}) {
   if (!rootEl) return null;
 
   rootEl.classList.add('ux', 'u255');
-  rootEl.innerHTML = `<div class="u255-bd"></div><div class="u255-hint"><span>Kéo thả thẻ đơn giữa các cột (hoặc chọn thẻ rồi nhấn phím ← / →) để chuyển trạng thái.</span></div>`;
+  rootEl.innerHTML = `<div class="u255-tabs" role="tablist" aria-label="Chuyển nhanh trạng thái đơn"></div><div class="u255-bd"></div><div class="u255-hint"><span>Kéo thả thẻ đơn giữa các cột (hoặc chọn thẻ rồi nhấn phím ← / →) để chuyển trạng thái.</span></div>`;
+  const tabsEl = rootEl.querySelector('.u255-tabs');
   const bd = rootEl.querySelector('.u255-bd');
   const hintEl = rootEl.querySelector('.u255-hint');
 
+  let activeTab = 0;
+
+  const tabBtns = COL_META.map((meta, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `u255-tab${idx === activeTab ? ' is-active' : ''}`;
+    btn.dataset.tabIdx = String(idx);
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(idx === activeTab));
+    btn.innerHTML = `<span>${escapeHtml(meta.shortLabel)}</span><b>0</b>`;
+    btn.addEventListener('click', () => setActiveTab(idx));
+    tabsEl.appendChild(btn);
+    return btn;
+  });
+
   const cols = COL_META.map((meta, idx) => {
     const c = document.createElement('div');
-    c.className = 'u255-col';
+    c.className = `u255-col${idx === activeTab ? ' is-tab-active' : ''}`;
     c.dataset.c = String(idx);
     c.setAttribute('role', 'list');
     c.setAttribute('aria-label', meta.label);
@@ -32,6 +48,18 @@ export function createBillKanban(rootEl, handlers = {}) {
     bd.appendChild(c);
     return c;
   });
+
+  function setActiveTab(idx) {
+    activeTab = Math.max(0, Math.min(COL_META.length - 1, Number(idx) || 0));
+    tabBtns.forEach((b, i) => {
+      const on = i === activeTab;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    cols.forEach((c, i) => {
+      c.classList.toggle('is-tab-active', i === activeTab);
+    });
+  }
 
   let drag = null;
   let currentRole = 'user';
@@ -73,8 +101,14 @@ export function createBillKanban(rootEl, handlers = {}) {
         b.classList.add('is-pop');
       }
       b.textContent = String(n);
-      // Giữ màu đỏ nổi bật khi cột Chờ nhận đơn (0) hoặc Đang làm (1) có đơn
-      b.classList.toggle('has-alert', i < 2 && n > 0);
+      const isAlert = i < 2 && n > 0;
+      b.classList.toggle('has-alert', isAlert);
+
+      const tabBadge = tabBtns[i]?.querySelector('b');
+      if (tabBadge) {
+        tabBadge.textContent = String(n);
+        tabBadge.classList.toggle('has-alert', isAlert);
+      }
     });
     updateEmptyStates();
   }

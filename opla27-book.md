@@ -42,7 +42,15 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-20 — Bổ sung rung điện thoại & chuông khi có đơn mới (`js/u290-notify.js`)
+### 2026-12-20 — 3 nút cố định chuyển trạng thái Kanban & Tách bảng thống kê Gọi thêm (xếp nhiều → ít)
+- **3 nút bấm cố định phía trên Kanban trên điện thoại/máy tính bảng (`css/u255-kanban.css`, `js/u255-kanban.js`):**
+  - Thêm thanh 3 nút dính cố định (`position: sticky`) phía trên danh sách đơn: **`Chờ nhận`** · **`Đang làm`** · **`Đã TT`** (kèm số đếm màu đỏ khi có đơn chờ/đang làm).
+  - Bỏ thao tác phải trượt ngón tay ngang trên điện thoại; bấm nút nào là mở gọn đúng danh sách trạng thái đó 100% chiều rộng màn hình.
+- **Tối ưu Thống kê số lượng bán (`index.html`, `js/app.js`):**
+  - Bảng **Số lượng từng món đã bán** chỉ hiển thị **món chính (các loại chảo)**, tự động xếp thứ tự **từ nhiều đến ít** (`#1`, `#2`, `#3`...).
+  - Tách riêng bảng **Thống kê Gọi thêm & Nước uống** ngay bên dưới, cũng xếp **từ nhiều đến ít** kèm tổng phần & tổng tiền riêng.
+
+### 2026-12-20 (`87df942`) — Bổ sung rung điện thoại & chuông khi có đơn mới (`js/u290-notify.js`)
 - Tích hợp `navigator.vibrate()` theo nhịp riêng cho từng loại đơn khi Quản trị viên nhận thông báo mới: **Đơn mới** (`180-90-180ms`), **Mang về** (`140-70-140-70-200ms`), **Gọi thêm món** (`220-100-260ms`).
 - Tự động mở khóa `AudioContext` khi chạm lần đầu giúp chuông báo phát ổn định khi đồng bộ nền 5 giây trên điện thoại/máy tính bảng (hỗ trợ cả iPhone/iPad không hỗ trợ Web Vibration API).
 

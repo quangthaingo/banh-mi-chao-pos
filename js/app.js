@@ -2358,25 +2358,45 @@ function renderAnalytics() {
     </div>
   `;
 
-  const list = Object.values(itemStats);
-  const maxQty = Math.max(1, ...list.map((i) => i.qty));
-  document.getElementById('statItemsBreakdown').innerHTML = list
-    .map((it) => {
-      const w = Math.round((it.qty / maxQty) * 100);
-      return `
-        <div class="stat-item-row">
-          <div class="stat-item-head">
-            <span class="stat-item-name">${escapeHtml(it.name)}</span>
-            <div class="stat-item-nums">
-              <span class="stat-item-qty">${it.qty} phần</span>
-              <span class="stat-item-rev">${formatMoney(it.rev)}</span>
+  const sortByQtyDesc = (a, b) => (b.qty - a.qty) || (b.rev - a.rev) || a.name.localeCompare(b.name, 'vi');
+  const allStats = Object.values(itemStats);
+  const mainList = allStats.filter((i) => i.category === 'main').sort(sortByQtyDesc);
+  const addonList = allStats.filter((i) => i.category !== 'main').sort(sortByQtyDesc);
+
+  const renderStatRows = (arr, isAddonTable) => {
+    const maxQ = Math.max(1, ...arr.map((i) => i.qty));
+    return arr
+      .map((it, idx) => {
+        const w = Math.round((it.qty / maxQ) * 100);
+        const rank = `<span style="display:inline-block;min-width:22px;font-size:0.74rem;font-weight:800;color:var(--text-tertiary);">#${idx + 1}</span>`;
+        return `
+          <div class="stat-item-row">
+            <div class="stat-item-head">
+              <span class="stat-item-name">${rank}${escapeHtml(it.name)}</span>
+              <div class="stat-item-nums">
+                <span class="stat-item-qty" style="font-size:0.92rem;font-weight:800;">${it.qty} phần</span>
+                <span class="stat-item-rev">${formatMoney(it.rev)}</span>
+              </div>
             </div>
+            <div class="stat-bar-track"><div class="stat-bar-fill ${isAddonTable ? 'addon' : ''}" style="width:${w}%"></div></div>
           </div>
-          <div class="stat-bar-track"><div class="stat-bar-fill ${it.category === 'addon' ? 'addon' : ''}" style="width:${w}%"></div></div>
-        </div>
-      `;
-    })
-    .join('');
+        `;
+      })
+      .join('');
+  };
+
+  const mainQtyTotal = mainList.reduce((s, i) => s + i.qty, 0);
+  const mainRevTotal = mainList.reduce((s, i) => s + i.rev, 0);
+  const mainSubEl = document.getElementById('statMainSummary');
+  if (mainSubEl) mainSubEl.textContent = `${mainQtyTotal} phần · ${formatMoney(mainRevTotal)} · Nhiều → ít`;
+  document.getElementById('statItemsBreakdown').innerHTML = renderStatRows(mainList, false);
+
+  const addonQtyTotal = addonList.reduce((s, i) => s + i.qty, 0);
+  const addonRevTotal = addonList.reduce((s, i) => s + i.rev, 0);
+  const addonSubEl = document.getElementById('statAddonsSummary');
+  if (addonSubEl) addonSubEl.textContent = `${addonQtyTotal} phần · ${formatMoney(addonRevTotal)} · Nhiều → ít`;
+  const addonEl = document.getElementById('statAddonsBreakdown');
+  if (addonEl) addonEl.innerHTML = renderStatRows(addonList, true);
 
   const totalEggs = eggOpla + eggChin;
   const oplaPct = totalEggs ? Math.round((eggOpla / totalEggs) * 100) : 0;

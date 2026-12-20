@@ -467,13 +467,22 @@
                 </div>
               </div>
 
-              <!-- Itemized Sales Breakdown -->
+              <!-- Itemized Sales Breakdown: Món chính (Chảo) -->
               <div class="card card-padded">
                 <div class="section-header">
                   <h3 class="section-title">Số lượng từng món đã bán</h3>
-                  <span class="section-caption">Các loại chảo &amp; gọi thêm</span>
+                  <span class="section-caption" id="statMainSummary">Món chính · Nhiều → ít</span>
                 </div>
                 <div class="stat-item-list" id="statItemsBreakdown"></div>
+              </div>
+
+              <!-- Separate Breakdown: Gọi thêm & Nước uống -->
+              <div class="card card-padded">
+                <div class="section-header">
+                  <h3 class="section-title">Thống kê Gọi thêm &amp; Nước uống</h3>
+                  <span class="section-caption" id="statAddonsSummary">Nhiều → ít</span>
+                </div>
+                <div class="stat-item-list" id="statAddonsBreakdown"></div>
               </div>
 
               <!-- Egg Doneness & Period Spend -->

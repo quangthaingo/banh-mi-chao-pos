@@ -39,6 +39,10 @@
   box-sizing: border-box;
 }
 
+.u255-tabs {
+  display: none;
+}
+
 .u255-bd {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -47,15 +51,87 @@
 }
 
 @media (max-width: 900px) {
-  .u255-bd {
-    grid-template-columns: repeat(3, minmax(82vw, 1fr));
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding-bottom: 6px;
-    -webkit-overflow-scrolling: touch;
+  .u255 {
+    padding: 10px;
   }
+
+  .u255-tabs {
+    position: sticky;
+    top: calc(var(--header-h, 66px) + 6px);
+    z-index: 18;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    background: var(--ux-surface);
+    box-shadow: 0 0 0 1px var(--ux-line), 0 8px 20px -10px var(--ux-shadow-strong);
+  }
+
+  .u255-tab {
+    min-height: 42px;
+    padding: 6px 6px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ux-ink-2);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.16s, color 0.16s, box-shadow 0.16s;
+  }
+
+  .u255-tab.is-active {
+    background: var(--ux-accent);
+    color: #ffffff;
+    box-shadow: 0 4px 10px var(--accent-shadow);
+  }
+
+  .u255-tab b {
+    min-width: 21px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 7px;
+    background: var(--ux-surface-2);
+    color: var(--ux-ink-2);
+    font-size: 0.74rem;
+    font-weight: 800;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .u255-tab.is-active b {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+  }
+
+  .u255-tab b.has-alert,
+  .u255-tab.is-active b.has-alert {
+    background: var(--ux-danger);
+    color: #ffffff;
+    box-shadow: 0 2px 5px rgba(220, 38, 38, 0.35);
+  }
+
+  .u255-bd {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+
   .u255-col {
-    scroll-snap-align: start;
+    display: none;
+  }
+
+  .u255-col.is-tab-active {
+    display: block;
   }
 }
 
