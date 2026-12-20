@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-20 — Phân biệt món Đã làm / Mới gọi thêm & Cân đối nút Gọi thêm / Tính tiền xanh lá
+### 2026-12-20 — Bổ sung rung điện thoại & chuông khi có đơn mới (`js/u290-notify.js`)
+- Tích hợp `navigator.vibrate()` theo nhịp riêng cho từng loại đơn khi Quản trị viên nhận thông báo mới: **Đơn mới** (`180-90-180ms`), **Mang về** (`140-70-140-70-200ms`), **Gọi thêm món** (`220-100-260ms`).
+- Tự động mở khóa `AudioContext` khi chạm lần đầu giúp chuông báo phát ổn định khi đồng bộ nền 5 giây trên điện thoại/máy tính bảng (hỗ trợ cả iPhone/iPad không hỗ trợ Web Vibration API).
+
+### 2026-12-20 (`aa372ff`) — Phân biệt món Đã làm / Mới gọi thêm & Cân đối nút Gọi thêm / Tính tiền xanh lá
 - **Phân biệt rõ từng món khi khách gọi thêm trên đơn đang phục vụ (`js/app.js`, `js/u255-kanban.js`):**
   - Theo dõi mốc số lượng món đã nhận (`received_items_json` đồng bộ nền qua Google Sheets + `localStorage`).
   - Khi bàn đang phục vụ (`Đang làm`) gọi thêm món mới, đơn quay về cột **Chờ nhận đơn** với nhãn đỏ `+ Gọi thêm (X món mới)`: các món đợt trước hiển thị mờ nhẹ kèm nhãn **`✓ Đã làm`**, còn các món mới gọi thêm được tô nền nổi bật kèm nhãn đỏ **`MỚI · Chưa làm`** — hiển thị đồng bộ trên cả **Kanban** và **Cửa sổ chi tiết bàn**.

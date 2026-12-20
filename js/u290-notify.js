@@ -1,12 +1,24 @@
 // Lucian UX/UI Prompt #290 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#290
 
 const NOTIFY_PREF_KEY = 'bmc_pos_admin_notify_v1';
+let sharedAudioCtx = null;
+
+function unlockAudioCtx() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    return sharedAudioCtx;
+  } catch (e) {
+    return null;
+  }
+}
 
 function playSoftChime() {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = unlockAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
     [880, 1174.66].forEach((freq, i) => {
       const osc = ctx.createOscillator();
@@ -14,7 +26,7 @@ function playSoftChime() {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + i * 0.11);
       gain.gain.setValueAtTime(0.001, now + i * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.11 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.11 + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.24);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -22,6 +34,21 @@ function playSoftChime() {
       osc.stop(now + i * 0.11 + 0.26);
     });
   } catch (e) {}
+}
+
+function vibratePhone(kind = 'new_order') {
+  try {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return false;
+    const patterns = {
+      new_order: [180, 90, 180],
+      takeaway: [140, 70, 140, 70, 200],
+      addon: [220, 100, 260],
+      test: [120, 60, 120]
+    };
+    return navigator.vibrate(patterns[kind] || patterns.new_order);
+  } catch (e) {
+    return false;
+  }
 }
 
 export function createAdminNotifier(rootEl, handlers = {}) {
@@ -44,6 +71,9 @@ export function createAdminNotifier(rootEl, handlers = {}) {
   let hideTimer = null;
   let enabled = localStorage.getItem(NOTIFY_PREF_KEY) === 'on';
   let isAdminVisible = false;
+
+  // Tự mở khóa AudioContext ở lần chạm đầu tiên để chuông kêu được khi đồng bộ nền 5s
+  document.addEventListener('pointerdown', () => unlockAudioCtx(), { once: true, passive: true });
 
   function setAsk(v) {
     rootEl.classList.toggle('is-ask', v);
@@ -93,7 +123,10 @@ export function createAdminNotifier(rootEl, handlers = {}) {
     }
   }
 
-  ok.addEventListener('click', () => setAsk(true));
+  ok.addEventListener('click', () => {
+    unlockAudioCtx();
+    setAsk(true);
+  });
 
   al.addEventListener('click', async () => {
     setAsk(false);
@@ -109,12 +142,13 @@ export function createAdminNotifier(rootEl, handlers = {}) {
     }
 
     playSoftChime();
+    vibratePhone('test');
     setTimeout(() => {
       showBanner({
         kind: 'new_order',
-        title: 'Đã bật thông báo đơn mới',
-        detail: 'Quản trị viên sẽ nhận báo ngay khi có đơn mới, mang về hoặc gọi thêm.',
-        duration: 3800
+        title: 'Đã bật chuông & rung báo đơn mới',
+        detail: 'Sẽ báo góc phải trên, phát chuông & rung máy khi có đơn mới, mang về hoặc gọi thêm.',
+        duration: 4200
       });
     }, rm() ? 0 : 450);
 
@@ -140,16 +174,18 @@ export function createAdminNotifier(rootEl, handlers = {}) {
   });
 
   fb.addEventListener('click', () => {
+    unlockAudioCtx();
     rootEl.classList.remove('is-later');
     fb.tabIndex = -1;
     if (!enabled) ok.focus({ preventScroll: true });
     else {
-      // Nếu đã bật, bấm chuông sẽ hiện thông báo xác nhận nhanh rồi tự thu gọn lại
+      playSoftChime();
+      vibratePhone('test');
       showBanner({
         kind: 'new_order',
-        title: 'Thông báo đơn mới đang bật',
-        detail: 'Tự động báo góc phải trên khi có đơn mới, mang về hoặc gọi thêm món.',
-        duration: 3200
+        title: 'Thông báo & rung đơn mới đang bật',
+        detail: 'Tự động báo góc phải trên, phát chuông & rung khi có đơn mới, mang về hoặc gọi thêm.',
+        duration: 3400
       });
       setTimeout(() => {
         rootEl.classList.add('is-later');
@@ -182,14 +218,17 @@ export function createAdminNotifier(rootEl, handlers = {}) {
     },
     notifyOrder({ kind, title, detail }) {
       if (!isAdminVisible) return;
-      // Luôn trượt thông báo góc phải trên cho Admin ngay cả khi chưa bật thông báo trình duyệt;
-      // chỉ phát tiếng chuông & Notification hệ thống khi Admin đã bật
       showBanner({ kind, title, detail, duration: 6500 });
       if (enabled) {
         playSoftChime();
+        vibratePhone(kind);
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
-            new Notification(title, { body: detail, icon: 'assets/favicon.png' });
+            new Notification(title, {
+              body: detail,
+              icon: 'assets/favicon.png',
+              vibrate: kind === 'takeaway' ? [140, 70, 140, 70, 200] : [180, 90, 180]
+            });
           } catch (e) {}
         }
       }
