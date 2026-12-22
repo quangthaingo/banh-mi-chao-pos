@@ -6,7 +6,7 @@ import {
   getTodayStr,
   TABLE_LAYOUT,
   DEFAULT_QR_IMAGE
-} from './api.js';
+} from './api.js?v=20261223';
 import { exportBillToPdf, printBillReceipt } from './pdf.js';
 import { createBillKanban } from './u255-kanban.js';
 import { createAdminNotifier } from './u290-notify.js';

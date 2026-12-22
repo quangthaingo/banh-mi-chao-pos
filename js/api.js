@@ -6,7 +6,7 @@
  */
 
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxlruCV7pSkZte8dQ_MoYAZyCbBH2vhk2wv__Ky9A7BUSIVyMVG3Sca45laiWBRMO_c/exec';
-export const DEFAULT_QR_IMAGE = 'assets/shop-qr.jpg?v=20261223';
+export const DEFAULT_QR_IMAGE = 'assets/shop-qr-momo.jpg';
 
 const STORAGE_KEYS = {
   GAS_URL: 'bmc_pos_gas_url_v2',
