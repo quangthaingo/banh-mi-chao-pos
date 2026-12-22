@@ -2530,7 +2530,13 @@ function renderSettings() {
   document.getElementById('cfgQrUrl').value = qrVal.startsWith('data:') ? '' : qrVal;
   renderQrPreviewBox(qrVal);
 
-  document.getElementById('cfgMenuPriceList').innerHTML = state.menu
+  const formatPriceDots = (val) => {
+    const digits = String(val ?? '').replace(/\D/g, '');
+    return digits ? String(Number(digits)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+  };
+
+  const menuPriceListEl = document.getElementById('cfgMenuPriceList');
+  menuPriceListEl.innerHTML = state.menu
     .map(
       (m) => `
       <div class="menu-price-row">
@@ -2538,11 +2544,26 @@ function renderSettings() {
           <div style="font-weight:700;font-size:0.86rem;">${escapeHtml(m.name)}</div>
           <div style="font-size:0.72rem;color:var(--text-tertiary);">${m.category === 'main' ? 'Món chính' : m.category === 'drink' ? 'Nước uống' : 'Gọi thêm'}</div>
         </div>
-        <input type="number" class="input mono" step="1000" min="0" data-menu-price-id="${m.id}" value="${m.price}" />
+        <input type="text" inputmode="numeric" class="input mono" style="text-align:right;font-weight:700;" data-menu-price-id="${m.id}" value="${formatPriceDots(m.price)}" />
       </div>
     `
     )
     .join('');
+
+  if (!menuPriceListEl.dataset.dotBound) {
+    menuPriceListEl.dataset.dotBound = '1';
+    menuPriceListEl.addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-menu-price-id]');
+      if (!inp) return;
+      const fromRight = inp.value.length - (inp.selectionStart ?? inp.value.length);
+      const formatted = formatPriceDots(inp.value);
+      if (inp.value !== formatted) {
+        inp.value = formatted;
+        const pos = Math.max(0, formatted.length - fromRight);
+        try { inp.setSelectionRange(pos, pos); } catch {}
+      }
+    });
+  }
 
   renderChecklistEditor();
 }
@@ -3082,7 +3103,8 @@ function bindEvents() {
       const changed = [];
       const updatedMenu = state.menu.map((m) => {
         const input = document.querySelector(`[data-menu-price-id="${m.id}"]`);
-        const nextPrice = input ? Number(input.value) || 0 : m.price;
+        const rawDigits = input ? String(input.value || '').replace(/\D/g, '') : '';
+        const nextPrice = input ? (rawDigits ? Number(rawDigits) : 0) : m.price;
         if (nextPrice !== m.price) changed.push(`${m.name}: ${formatMoney(m.price)} → ${formatMoney(nextPrice)}`);
         return { ...m, price: nextPrice };
       });

@@ -42,7 +42,10 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-23 — Cập nhật mã QR MoMo mới (`assets/shop-qr.jpg`)
+### 2026-12-23 — Thêm dấu chấm (`.`) phân tách hàng nghìn cho Bảng giá Menu
+- Ở mục **3. Bảng giá Menu** trong **Cài đặt** (`js/app.js`), chuyển ô nhập giá sang định dạng có dấu chấm phân tách hàng nghìn (VD: `38.000`, `33.000`, `28.000`, `8.000`, `15.000`), canh phải đậm dễ nhìn, tự động chèn dấu `.` khi gõ trên bàn phím số điện thoại (`inputmode="numeric"`) và tự tách số nguyên khi lưu về Google Sheets.
+
+### 2026-12-23 (`5eabefd`) — Cập nhật mã QR MoMo mới (`assets/shop-qr-momo.jpg`)
 - Thay mới hình mã QR MoMo chính thức của **Ốp La Chảo 27** (`COM-QRC ID: 3309018`) vào `assets/shop-qr.jpg`.
 - Gắn tham số chống cache `?v=20261223` cho `DEFAULT_QR_IMAGE` (`js/api.js`, `js/app.js`) để điện thoại và máy tính bảng tự động tải mã QR mới ngay lập tức (áp dụng cho cả màn hình Thanh toán, Cài đặt và phiếu in/PDF).
 
