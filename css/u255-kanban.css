@@ -214,14 +214,9 @@
   border-radius: 14px;
   background: var(--ux-surface);
   box-shadow: 0 0 0 1px var(--ux-line), 0 2px 4px -2px var(--ux-shadow-strong);
-  cursor: grab;
-  touch-action: none;
-  transition: box-shadow 0.2s, transform 0.2s;
-}
-
-.u255-cd.is-readonly {
   cursor: default;
   touch-action: manipulation;
+  transition: box-shadow 0.2s, transform 0.2s;
 }
 
 .u255-cd:focus-visible {

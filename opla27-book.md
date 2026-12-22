@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-20 — Tắt thông báo khi nhân viên chạm/kéo thẻ Kanban (`js/app.js`)
+### 2026-12-22 — Tắt thao tác kéo-thả trên bảng Kanban (`js/u255-kanban.js`, `css/u255-kanban.css`)
+- Bỏ hoàn toàn thao tác kéo-thả thẻ đơn (tránh chạm nhầm khi cuộn màn hình điện thoại/máy tính bảng); chuyển đổi trạng thái chỉ qua nút bấm rõ ràng (`✓ Nhận đơn` / `✓ Nhận món thêm`, `+ Gọi thêm`, `Tính tiền` xanh lá) và 3 nút tab cố định phía trên (`Chờ nhận` · `Đang làm` · `Đã TT`).
+- Đặt `touch-action: manipulation` và `cursor: default` trên thẻ đơn để cuộn trang mượt tuyệt đối.
+
+### 2026-12-20 (`a001068`) — Tắt thông báo khi nhân viên chạm/kéo thẻ Kanban (`js/app.js`)
 - Vẫn giữ nguyên cơ chế không cho Nhân viên kéo đổi trạng thái đơn trên Kanban, nhưng bỏ thông báo popup *"Chỉ Quản trị viên (Admin) mới được kéo đổi trạng thái đơn"* để tránh che màn hình khi nhân viên cuộn trang trên điện thoại.
 
 ### 2026-12-20 (`38a7611`) — 3 nút cố định chuyển trạng thái Kanban & Tách bảng thống kê Gọi thêm (xếp nhiều → ít)
