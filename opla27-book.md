@@ -42,7 +42,13 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-22 — Nâng cấp ô nhập PIN Quản trị viên (`#406`) & Ẩn gợi ý mã PIN mặc định
+### 2026-12-22 — Thanh Sidebar mở rộng kiểu Expanding Side Rail (`#040`)
+- Nâng cấp thanh điều hướng bên trái (`<aside class="sidebar">`) theo **Lucian `#040` (Expanding side rail)** (`css/u040-rail.css`, `js/u040-rail.js`):
+  - Mặc định thu gọn dạng thanh icon tinh gọn (`76px`) trên máy tính bảng/desktop để tối ưu không gian làm việc; bấm nút mũi tên góc trên phải (`.u040-tog`) sẽ bung rộng mượt (`234px`, `cubic-bezier(.34,1.45,.64,1)`) đẩy phần nội dung bên phải sang và hiện tên từng menu nối đuôi nhau (`stagger 35ms`).
+  - Thanh chọn nổi (`.u040-hl`) có vạch gradient trái trượt lên/xuống mượt khi chọn mục, đồng thời tiêu đề trang trên thanh topbar (`#crumbCurrent`) có hiệu ứng đổi mượt.
+  - Giữ đầy đủ huy hiệu số bàn đang có khách (`#sideOccupiedCount`), số bill đang xử lý (`#sideActiveBillsCount` màu đỏ khi > 0), danh sách bàn đang phục vụ & thẻ ghi chú khi mở rộng, nút đổi vai trò & nút Đăng xuất; hỗ trợ `ArrowUp` / `ArrowDown`, Light/Dark theme, `prefers-reduced-motion: reduce`, và ngăn kéo di động (`< 768px`).
+
+### 2026-12-22 (`2bb91bb`) — Nâng cấp ô nhập PIN Quản trị viên (`#406`) & Ẩn gợi ý mã PIN mặc định
 - Bỏ dòng gợi ý **`(mặc định: 9999)`** ở màn hình đăng nhập Quản trị viên (`#roleModal`), chỉ hiển thị **`Nhập mã PIN Quản trị viên`**.
 - Thay bàn phím PIN cũ (`#pinDots` + `#pinPad`) bằng bộ ô nhập mã xác thực **Lucian `#406`** (`css/u406-pin.css`, `js/u406-pin.js`):
   - Tự động co giãn 4–6 ô theo độ dài mã PIN cấu hình thực tế của quán (`state.config.admin_pin`), kích thước chữ `22px` không gây auto-zoom trên iOS.

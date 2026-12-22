@@ -11,6 +11,7 @@ import { exportBillToPdf, printBillReceipt } from './pdf.js';
 import { createBillKanban } from './u255-kanban.js';
 import { createAdminNotifier } from './u290-notify.js';
 import { createPinCodeInput } from './u406-pin.js';
+import { createExpandingSideRail } from './u040-rail.js';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -55,6 +56,7 @@ const state = {
   logSyncTimer: null,
   kanbanBoard: null,
   adminNotifier: null,
+  sideRail: null,
   seenBillsSnap: null,
   receivedItemCounts: {},
   receivedSyncTimer: null,
@@ -1079,6 +1081,7 @@ function applyRole(role) {
   }
 
   if (state.adminNotifier) state.adminNotifier.setVisible(state.role === 'admin');
+  if (state.sideRail) state.sideRail.sync();
   updateShiftGateUI();
 }
 
@@ -1100,8 +1103,13 @@ function switchView(viewName) {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
 
-  const crumb = document.getElementById('crumbCurrent');
-  if (crumb) crumb.textContent = VIEW_LABELS[viewName] || 'Sơ đồ bàn';
+  const titleText = VIEW_LABELS[viewName] || 'Sơ đồ bàn';
+  if (state.sideRail) {
+    state.sideRail.setActive(viewName, { animateTitle: true, titleText });
+  } else {
+    const crumb = document.getElementById('crumbCurrent');
+    if (crumb) crumb.textContent = titleText;
+  }
 
   updateMobileCartBar();
 
@@ -1177,7 +1185,11 @@ function renderTables() {
   const activeKitchen = pendingBills.length + cookingUnpaidBills.length;
   const todayRev = ordered.reduce((s, b) => s + (Number(b.total) || 0), 0);
 
-  document.getElementById('sideOccupiedCount').textContent = occupiedCount;
+  const sideOccEl = document.getElementById('sideOccupiedCount');
+  if (sideOccEl) {
+    sideOccEl.textContent = occupiedCount;
+    sideOccEl.classList.toggle('is-zero', occupiedCount === 0);
+  }
   const mobileBadge = document.getElementById('mobileOccupiedTablesBadge');
   mobileBadge.textContent = occupiedCount;
   mobileBadge.style.display = occupiedCount > 0 ? 'inline-flex' : 'none';
@@ -1855,6 +1867,7 @@ function renderBills() {
   if (sideCountEl) {
     sideCountEl.textContent = activeCount;
     sideCountEl.classList.toggle('has-alert', activeCount > 0);
+    sideCountEl.classList.toggle('is-zero', activeCount === 0);
   }
 
   const mobileBadge = document.getElementById('mobileActiveBillsBadge');
@@ -2629,9 +2642,18 @@ function setTheme(theme) {
 }
 
 function bindEvents() {
+  // Expanding Side Rail (Lucian #040)
+  const appShell = document.getElementById('appShell');
+  if (appShell) {
+    state.sideRail = createExpandingSideRail(appShell);
+  }
+
   // Mobile Sidebar Drawer
   document.getElementById('mobileMenuBtn').addEventListener('click', () => {
     document.body.classList.toggle('mobile-nav-open');
+    if (document.body.classList.contains('mobile-nav-open')) {
+      requestAnimationFrame(() => state.sideRail?.sync());
+    }
   });
   document.getElementById('navShade').addEventListener('click', closeMobileDrawer);
 
