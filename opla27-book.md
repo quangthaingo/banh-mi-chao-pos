@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-22 — Thanh điều hướng Header Breadcrumb (`#415`) & Ẩn nhãn đồng bộ Google Sheets
+### 2026-12-23 — Cập nhật mã QR MoMo mới (`assets/shop-qr.jpg`)
+- Thay mới hình mã QR MoMo chính thức của **Ốp La Chảo 27** (`COM-QRC ID: 3309018`) vào `assets/shop-qr.jpg`.
+- Gắn tham số chống cache `?v=20261223` cho `DEFAULT_QR_IMAGE` (`js/api.js`, `js/app.js`) để điện thoại và máy tính bảng tự động tải mã QR mới ngay lập tức (áp dụng cho cả màn hình Thanh toán, Cài đặt và phiếu in/PDF).
+
+### 2026-12-22 (`e002dfb`) — Thanh điều hướng Header Breadcrumb (`#415`) & Ẩn nhãn đồng bộ Google Sheets
 - Thay thế dòng breadcrumb tĩnh trên header (`.breadcrumb`) bằng **Lucian `#415` (Breadcrumb)** (`css/u415-breadcrumb.css`, `js/u415-breadcrumb.js`):
   - Tự động dựng đường dẫn điều hướng thật theo từng màn hình (VD: `Trang chủ › Ốp La Chảo 27 › Bán hàng › Nhận Order › Bàn 1`), tự gập các bước giữa sau nút **`…`** và bung ngang mượt mà khi bấm **`…`** (`grid-template-columns .55s`).
   - Bấm vào bất kỳ bước nào trước đó sẽ điều hướng thẳng về màn hình tương ứng và thu gọn phần sau lại; hỗ trợ Light/Dark theme, điều hướng bàn phím và `prefers-reduced-motion: reduce`.

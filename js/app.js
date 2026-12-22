@@ -647,7 +647,9 @@ async function loadData(silent = false) {
     if (state.pendingWrites > 0) return;
     state.menu = data.menu || [];
     state.config = data.config || {};
-    if (!state.config.qr_image_url) state.config.qr_image_url = DEFAULT_QR_IMAGE;
+    if (!state.config.qr_image_url || String(state.config.qr_image_url).startsWith('assets/shop-qr.jpg')) {
+      state.config.qr_image_url = DEFAULT_QR_IMAGE;
+    }
     state.bills = (data.bills || []).sort((a, b) => a.queueNo - b.queueNo);
     detectAndNotifyNewOrders(state.bills);
     state.allBills = data.allBills || state.bills;
