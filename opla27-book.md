@@ -42,7 +42,13 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-22 — Thanh Sidebar mở rộng kiểu Expanding Side Rail (`#040`)
+### 2026-12-22 — Thanh điều hướng Header Breadcrumb (`#415`) & Ẩn nhãn đồng bộ Google Sheets
+- Thay thế dòng breadcrumb tĩnh trên header (`.breadcrumb`) bằng **Lucian `#415` (Breadcrumb)** (`css/u415-breadcrumb.css`, `js/u415-breadcrumb.js`):
+  - Tự động dựng đường dẫn điều hướng thật theo từng màn hình (VD: `Trang chủ › Ốp La Chảo 27 › Bán hàng › Nhận Order › Bàn 1`), tự gập các bước giữa sau nút **`…`** và bung ngang mượt mà khi bấm **`…`** (`grid-template-columns .55s`).
+  - Bấm vào bất kỳ bước nào trước đó sẽ điều hướng thẳng về màn hình tương ứng và thu gọn phần sau lại; hỗ trợ Light/Dark theme, điều hướng bàn phím và `prefers-reduced-motion: reduce`.
+- Ẩn hoàn toàn dòng trạng thái **`Đang đồng bộ Google Sheets` / `Google Sheet`** (`.sync-inline`) trên thanh header cả bản máy tính bảng/desktop lẫn điện thoại để header thoáng gọn hơn.
+
+### 2026-12-22 (`0a8a2d8`) — Thanh Sidebar mở rộng kiểu Expanding Side Rail (`#040`)
 - Nâng cấp thanh điều hướng bên trái (`<aside class="sidebar">`) theo **Lucian `#040` (Expanding side rail)** (`css/u040-rail.css`, `js/u040-rail.js`):
   - Mặc định thu gọn dạng thanh icon tinh gọn (`76px`) trên máy tính bảng/desktop để tối ưu không gian làm việc; bấm nút mũi tên góc trên phải (`.u040-tog`) sẽ bung rộng mượt (`234px`, `cubic-bezier(.34,1.45,.64,1)`) đẩy phần nội dung bên phải sang và hiện tên từng menu nối đuôi nhau (`stagger 35ms`).
   - Thanh chọn nổi (`.u040-hl`) có vạch gradient trái trượt lên/xuống mượt khi chọn mục, đồng thời tiêu đề trang trên thanh topbar (`#crumbCurrent`) có hiệu ứng đổi mượt.

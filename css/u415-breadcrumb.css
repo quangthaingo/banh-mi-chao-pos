@@ -1,0 +1,196 @@
+/* Lucian UX/UI Prompt #415 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#415 */
+
+.u415,
+.u415 *,
+.u415 *::before,
+.u415 *::after {
+  box-sizing: border-box;
+}
+
+.u415 [hidden] {
+  display: none !important;
+}
+
+.u415 {
+  --ux-surface: var(--bg-surface, #ffffff);
+  --ux-surface-2: var(--bg-subtle, #f3f5fa);
+  --ux-ink: var(--text-primary, #20253b);
+  --ux-ink-2: var(--text-secondary, #687085);
+  --ux-ink-3: var(--text-tertiary, #9397a5);
+  --ux-line-2: var(--border-strong, #dde2ee);
+  --ux-accent: var(--accent, #4263ec);
+  --ux-shadow: rgba(32, 37, 59, 0.08);
+  --ux-shadow-strong: rgba(32, 37, 59, 0.18);
+  --ux-ease: cubic-bezier(.2, .8, .2, 1);
+
+  position: relative;
+  display: none;
+  align-items: center;
+  color: var(--ux-ink);
+  font-family: var(--font-sans, 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-theme="dark"] .u415 {
+  --ux-surface: var(--bg-surface, #171d32);
+  --ux-surface-2: var(--bg-subtle, #1f2742);
+  --ux-ink: var(--text-primary, #eef1fb);
+  --ux-ink-2: var(--text-secondary, #a2acc8);
+  --ux-ink-3: var(--text-tertiary, #727d9b);
+  --ux-line-2: var(--border-strong, rgba(255, 255, 255, 0.16));
+  --ux-accent: var(--accent, #5c7cff);
+  --ux-shadow: rgba(0, 0, 0, 0.35);
+  --ux-shadow-strong: rgba(0, 0, 0, 0.62);
+}
+
+@media (min-width: 768px) {
+  .u415 {
+    display: inline-flex;
+  }
+}
+
+.u415-bc {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px 0 6px;
+  border-radius: 14px;
+  background: var(--ux-surface);
+  box-shadow:
+    0 0 0 1px var(--ux-line-2),
+    0 1px 2px var(--ux-shadow),
+    0 14px 30px -20px var(--ux-shadow-strong);
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.u415-ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.u415-li {
+  display: grid;
+  grid-template-columns: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-columns .55s cubic-bezier(.25, 1, .35, 1),
+    opacity .3s var(--ux-ease);
+}
+
+.u415-li > span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.u415-li.is-shut {
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-columns .45s cubic-bezier(.5, 0, .2, 1),
+    opacity .2s;
+}
+
+.u415-li.is-shut .u415-in {
+  transform: translateX(-10px) scale(.9);
+}
+
+.u415-in {
+  display: flex;
+  align-items: center;
+  transition: transform .6s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+.u415-sep {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  flex: none;
+  color: var(--ux-ink-3);
+}
+
+.u415-sep svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u415-a,
+.u415-more {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ux-ink-3);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .2s, background-color .2s;
+}
+
+.u415-a:hover,
+.u415-more:hover {
+  color: var(--ux-ink);
+  background: var(--ux-surface-2);
+}
+
+.u415-a.hm {
+  padding: 0 7px;
+}
+
+.u415-a.hm svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.u415-more {
+  padding: 0 8px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.u415-cur {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ux-ink);
+  white-space: nowrap;
+  letter-spacing: -.01em;
+}
+
+.u415 a:focus-visible,
+.u415 button:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u415-li,
+  .u415-in {
+    transition: none !important;
+  }
+}

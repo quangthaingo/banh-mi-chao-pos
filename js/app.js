@@ -12,6 +12,7 @@ import { createBillKanban } from './u255-kanban.js';
 import { createAdminNotifier } from './u290-notify.js';
 import { createPinCodeInput } from './u406-pin.js';
 import { createExpandingSideRail } from './u040-rail.js';
+import { createHeaderBreadcrumb } from './u415-breadcrumb.js';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -57,6 +58,7 @@ const state = {
   kanbanBoard: null,
   adminNotifier: null,
   sideRail: null,
+  breadcrumb: null,
   seenBillsSnap: null,
   receivedItemCounts: {},
   receivedSyncTimer: null,
@@ -1085,6 +1087,43 @@ function applyRole(role) {
   updateShiftGateUI();
 }
 
+function buildBreadcrumbTrail() {
+  const shop = state.config.shop_name || 'Ốp La Chảo 27';
+  const home = { label: shop, view: 'tables', ariaLabel: `Trang chủ — ${shop}` };
+  const shopStep = { label: shop, view: 'tables' };
+  const salesGroup = { label: 'Bán hàng', view: 'tables' };
+  const adminGroup = { label: 'Quản trị', view: state.activeView === 'analytics' ? 'tables' : 'analytics' };
+
+  switch (state.activeView) {
+    case 'order':
+      return [
+        home,
+        shopStep,
+        salesGroup,
+        { label: 'Nhận Order', view: 'order' },
+        { label: state.selectedTableName || 'Bàn 1', view: 'order' }
+      ];
+    case 'bills':
+      return [home, shopStep, salesGroup, { label: 'Tình trạng Bill', view: 'bills' }];
+    case 'market':
+      return [home, shopStep, adminGroup, { label: 'Sổ Đi Chợ', view: 'market' }];
+    case 'analytics':
+      return [home, shopStep, adminGroup, { label: 'Hòa vốn & Thống kê', view: 'analytics' }];
+    case 'logs':
+      return [home, shopStep, adminGroup, { label: 'Lịch sử (Log)', view: 'logs' }];
+    case 'settings':
+      return [home, shopStep, adminGroup, { label: 'Cài đặt', view: 'settings' }];
+    case 'tables':
+    default:
+      return [home, shopStep, { label: 'Sơ đồ bàn', view: 'tables' }];
+  }
+}
+
+function updateHeaderBreadcrumb(instant = false) {
+  if (!state.breadcrumb) return;
+  state.breadcrumb.setTrail(buildBreadcrumbTrail(), { instant });
+}
+
 function switchView(viewName) {
   const adminViews = ['market', 'analytics', 'logs', 'settings'];
   if (adminViews.includes(viewName) && state.role !== 'admin') {
@@ -1110,6 +1149,7 @@ function switchView(viewName) {
     const crumb = document.getElementById('crumbCurrent');
     if (crumb) crumb.textContent = titleText;
   }
+  updateHeaderBreadcrumb(false);
 
   updateMobileCartBar();
 
@@ -1393,6 +1433,7 @@ function selectOrderTable(tableId, tableName) {
   state.selectedTableName = tableName;
   renderOrderTableChips();
   renderCartPanels();
+  if (state.activeView === 'order') updateHeaderBreadcrumb(true);
 }
 
 function renderOrderTableChips() {
@@ -2616,7 +2657,9 @@ function renderAll(isSilentPoll = false) {
   const name = state.config.shop_name || 'Ốp La Chảo 27';
   document.getElementById('headerShopName').textContent = name;
   document.getElementById('sidebarShopName').textContent = name;
-  document.getElementById('crumbShop').textContent = name;
+  const crumbShop = document.getElementById('crumbShop');
+  if (crumbShop) crumbShop.textContent = name;
+  if (!isSilentPoll) updateHeaderBreadcrumb(true);
 
   renderTables();
   renderOrderTableChips();
@@ -2646,6 +2689,19 @@ function bindEvents() {
   const appShell = document.getElementById('appShell');
   if (appShell) {
     state.sideRail = createExpandingSideRail(appShell);
+  }
+
+  // Header Breadcrumb (Lucian #415)
+  const headerBc = document.getElementById('headerBreadcrumb');
+  if (headerBc) {
+    state.breadcrumb = createHeaderBreadcrumb(headerBc, {
+      onNavigate: (step) => {
+        if (step.view && step.view !== state.activeView) {
+          switchView(step.view);
+        }
+      }
+    });
+    updateHeaderBreadcrumb(true);
   }
 
   // Mobile Sidebar Drawer

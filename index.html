@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="css/u290-notify.css" />
   <link rel="stylesheet" href="css/u406-pin.css" />
   <link rel="stylesheet" href="css/u040-rail.css" />
+  <link rel="stylesheet" href="css/u415-breadcrumb.css" />
 </head>
 <body class="role-user">
   <div class="app-layout ux u040" id="appShell">
@@ -127,22 +128,20 @@
             <img src="assets/logo-27.webp" alt="Ốp La Chảo 27" class="topbar-logo-img" />
             <div style="display:flex;flex-direction:column;min-width:0;">
               <span class="topbar-mobile-title" id="headerShopName">Ốp La Chảo 27</span>
-              <span class="sync-inline">
+              <span class="sync-inline" hidden style="display:none !important;">
                 <span class="sync-dot demo" id="syncDot"></span>
                 <span id="syncStatusText">Chế độ Demo</span>
               </span>
             </div>
           </div>
 
-          <div class="breadcrumb">
-            <span id="crumbShop">Ốp La Chảo 27</span>
-            <span>/</span>
-            <strong id="crumbCurrent">Sơ đồ bàn</strong>
-            <span class="sync-inline" style="margin-left:8px;">
-              <span class="sync-dot demo" id="syncDotDesktop"></span>
-              <span id="syncStatusDesktop">Chế độ Demo</span>
-            </span>
+          <div class="ux u415" id="headerBreadcrumb">
+            <nav class="u415-bc" aria-label="Điều hướng trang"><ol class="u415-ol"></ol></nav>
           </div>
+          <span class="sync-inline" hidden style="display:none !important;">
+            <span class="sync-dot demo" id="syncDotDesktop"></span>
+            <span id="syncStatusDesktop">Chế độ Demo</span>
+          </span>
         </div>
 
         <div class="topbar-actions">
