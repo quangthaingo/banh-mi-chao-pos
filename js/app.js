@@ -10,6 +10,7 @@ import {
 import { exportBillToPdf, printBillReceipt } from './pdf.js';
 import { createBillKanban } from './u255-kanban.js';
 import { createAdminNotifier } from './u290-notify.js';
+import { createPinCodeInput } from './u406-pin.js';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -36,7 +37,7 @@ const state = {
   checkoutMethod: 'cash',
   cashReceived: 0,
   pinTargetRole: 'user',
-  pinBuffer: '',
+  pinCodeInput: null,
   pendingQrDataUrl: null,
   activeShift: null,
   checklistMandatory: false,
@@ -2574,9 +2575,8 @@ function compressImageToDataUrl(file, maxSize = 420) {
 function openRoleModal(defaultTarget = null) {
   closeMobileDrawer();
   state.pinTargetRole = defaultTarget || (state.role === 'admin' ? 'user' : 'admin');
-  state.pinBuffer = '';
-  updateRoleModalUI();
   openModal('roleModal');
+  updateRoleModalUI();
 }
 
 function updateRoleModalUI() {
@@ -2587,34 +2587,12 @@ function updateRoleModalUI() {
   document.getElementById('pinEntryWrap').style.display = isTargetAdmin ? 'block' : 'none';
   document.getElementById('btnConfirmUserRole').style.display = isTargetAdmin ? 'none' : 'inline-flex';
   document.getElementById('pinHintText').textContent = isTargetAdmin
-    ? 'Nhập mã PIN Quản lý (mặc định: 9999)'
+    ? 'Nhập mã PIN Quản trị viên'
     : 'Chế độ Nhân viên: Check-in ca (06:00–12:00), Checklist, Sơ đồ bàn, Order & Tính tiền';
   document.getElementById('pinErrorMsg').textContent = '';
 
-  document.querySelectorAll('#pinDots .pin-dot').forEach((d, idx) =>
-    d.classList.toggle('filled', idx < state.pinBuffer.length)
-  );
-}
-
-function handlePinKey(key) {
-  const adminPin = String(state.config.admin_pin || '9999');
-  if (key === 'clear') state.pinBuffer = '';
-  else if (key === 'back') state.pinBuffer = state.pinBuffer.slice(0, -1);
-  else if (state.pinBuffer.length < adminPin.length) state.pinBuffer += key;
-
-  updateRoleModalUI();
-
-  if (state.pinBuffer.length === adminPin.length) {
-    if (state.pinBuffer === adminPin) {
-      applyRole('admin');
-      closeModal('roleModal');
-      logActivity('auth', 'Đăng nhập quyền Quản lý (Admin)', 'Xác thực PIN quản trị thành công', { role: 'admin', actor: 'Quản lý' });
-      showToast('Đã mở quyền Quản lý (Admin)');
-    } else {
-      document.getElementById('pinErrorMsg').textContent = 'Sai mã PIN, vui lòng thử lại!';
-      state.pinBuffer = '';
-      setTimeout(updateRoleModalUI, 550);
-    }
+  if (state.pinCodeInput) {
+    state.pinCodeInput.reset(isTargetAdmin);
   }
 }
 
@@ -2694,13 +2672,25 @@ function bindEvents() {
   document.querySelectorAll('#roleSelectSegmented [data-target-role]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.pinTargetRole = btn.dataset.targetRole;
-      state.pinBuffer = '';
       updateRoleModalUI();
     });
   });
-  document.querySelectorAll('#pinPad [data-key]').forEach((btn) => {
-    btn.addEventListener('click', () => handlePinKey(btn.dataset.key));
-  });
+  const adminPinRoot = document.getElementById('adminPinCode');
+  if (adminPinRoot) {
+    state.pinCodeInput = createPinCodeInput(adminPinRoot, {
+      getExpectedPin: () => String(state.config.admin_pin || '9999'),
+      onSuccess: () => {
+        document.getElementById('pinErrorMsg').textContent = '';
+        applyRole('admin');
+        closeModal('roleModal');
+        logActivity('auth', 'Đăng nhập quyền Quản lý (Admin)', 'Xác thực PIN quản trị thành công', { role: 'admin', actor: 'Quản lý' });
+        showToast('Đã mở quyền Quản lý (Admin)');
+      },
+      onWrong: () => {
+        document.getElementById('pinErrorMsg').textContent = 'Sai mã PIN, vui lòng thử lại!';
+      }
+    });
+  }
   document.getElementById('btnConfirmUserRole').addEventListener('click', () => {
     if (state.role === 'admin') {
       logActivity('auth', 'Chuyển sang chế độ Nhân viên', 'Thoát quyền Quản lý về giao diện Nhân viên', { role: 'admin', actor: 'Quản lý' });

@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/u255-kanban.css" />
   <link rel="stylesheet" href="css/u290-notify.css" />
+  <link rel="stylesheet" href="css/u406-pin.css" />
 </head>
 <body class="role-user">
   <div class="app-layout">
@@ -883,31 +884,21 @@
           <button type="button" class="segmented-btn active" data-target-role="user">Nhân viên (User)</button>
           <button type="button" class="segmented-btn" data-target-role="admin">Quản lý (Admin)</button>
         </div>
-        <p style="font-size:0.8rem;color:var(--text-secondary);" id="pinHintText">
-          Chọn Nhân viên để vào ca bán, hoặc nhập mã PIN Admin (mặc định 9999)
+        <p style="font-size:0.84rem;color:var(--text-secondary);" id="pinHintText">
+          Chọn Nhân viên để vào ca bán, hoặc nhập mã PIN Quản trị viên
         </p>
         <div id="pinEntryWrap" style="display:none;">
-          <div class="pin-dots" id="pinDots">
-            <span class="pin-dot"></span>
-            <span class="pin-dot"></span>
-            <span class="pin-dot"></span>
-            <span class="pin-dot"></span>
+          <div class="ux u406" id="adminPinCode">
+            <div class="u406-wrap">
+              <div class="u406-row" role="group" aria-label="Mã PIN quản trị viên"></div>
+              <svg class="u406-ck" viewBox="0 0 60 60" aria-hidden="true">
+                <circle cx="30" cy="30" r="30" />
+                <path d="M18 30.5l8 8L42.5 22" />
+              </svg>
+            </div>
+            <p class="u406-live" role="status"></p>
           </div>
-          <div style="font-size:0.78rem;color:var(--danger);min-height:18px;margin-bottom:6px;" id="pinErrorMsg"></div>
-          <div class="pin-pad" id="pinPad">
-            <button type="button" class="pin-key" data-key="1">1</button>
-            <button type="button" class="pin-key" data-key="2">2</button>
-            <button type="button" class="pin-key" data-key="3">3</button>
-            <button type="button" class="pin-key" data-key="4">4</button>
-            <button type="button" class="pin-key" data-key="5">5</button>
-            <button type="button" class="pin-key" data-key="6">6</button>
-            <button type="button" class="pin-key" data-key="7">7</button>
-            <button type="button" class="pin-key" data-key="8">8</button>
-            <button type="button" class="pin-key" data-key="9">9</button>
-            <button type="button" class="pin-key" data-key="clear" style="font-size:0.85rem;">Xóa</button>
-            <button type="button" class="pin-key" data-key="0">0</button>
-            <button type="button" class="pin-key" data-key="back">⌫</button>
-          </div>
+          <div style="font-size:0.82rem;font-weight:600;color:var(--danger);min-height:20px;margin-bottom:4px;" id="pinErrorMsg"></div>
         </div>
         <button type="button" class="btn btn-primary btn-full" id="btnConfirmUserRole">Vào chế độ Nhân viên</button>
       </div>

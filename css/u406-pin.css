@@ -1,0 +1,251 @@
+/* Lucian UX/UI Prompt #406 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#406 */
+
+.u406,
+.u406 *,
+.u406 *::before,
+.u406 *::after {
+  box-sizing: border-box;
+}
+
+.u406 {
+  --ux-surface: var(--bg-surface, #ffffff);
+  --ux-surface-2: var(--bg-subtle, #f3f5fa);
+  --ux-ink: var(--text-primary, #20253b);
+  --ux-ink-2: var(--text-secondary, #687085);
+  --ux-ink-3: var(--text-tertiary, #9397a5);
+  --ux-line: var(--border-hairline, #eceef4);
+  --ux-line-2: var(--border-strong, #dde2ee);
+  --ux-accent: var(--accent, #4263ec);
+  --ux-accent-soft: var(--accent-soft, rgba(66, 99, 236, 0.14));
+  --ux-mint: var(--status-done, #4a9d7c);
+  --ux-mint-ink: #ffffff;
+  --ux-danger: var(--danger, #e05263);
+  --ux-ease: cubic-bezier(.2, .8, .2, 1);
+  --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
+
+  position: relative;
+  width: 100%;
+  min-height: 108px;
+  padding: 18px 0 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans, 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif);
+  color: var(--ux-ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-theme="dark"] .u406 {
+  --ux-surface: var(--bg-surface, #171d32);
+  --ux-surface-2: var(--bg-subtle, #1f2742);
+  --ux-ink: var(--text-primary, #eef1fb);
+  --ux-ink-2: var(--text-secondary, #a2acc8);
+  --ux-ink-3: var(--text-tertiary, #727d9b);
+  --ux-line: var(--border-hairline, rgba(255, 255, 255, 0.08));
+  --ux-line-2: var(--border-strong, rgba(255, 255, 255, 0.18));
+  --ux-accent: var(--accent, #5c7cff);
+  --ux-accent-soft: var(--accent-soft, rgba(92, 124, 255, 0.2));
+  --ux-mint: var(--status-done, #66cfa2);
+  --ux-mint-ink: #0f1423;
+  --ux-danger: var(--danger, #ff7a89);
+}
+
+.u406-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.u406-row {
+  --cols: 4;
+  --box-w: 48px;
+  --box-gap: 10px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--box-w));
+  gap: var(--box-gap);
+}
+
+.u406-row[data-len="6"] {
+  --box-w: 42px;
+  --box-gap: 8px;
+}
+
+.u406-row.is-shake {
+  animation: u406-shake .45s cubic-bezier(.36, .07, .19, .97);
+}
+
+@keyframes u406-shake {
+  15% { transform: translateX(-8px); }
+  35% { transform: translateX(7px); }
+  55% { transform: translateX(-4px); }
+  75% { transform: translateX(2px); }
+}
+
+.u406-b {
+  position: relative;
+  width: var(--box-w);
+  height: 56px;
+  border-radius: 12px;
+  background: var(--ux-surface);
+  box-shadow: inset 0 0 0 1px var(--ux-line-2);
+  transition:
+    box-shadow .2s,
+    background .3s,
+    transform .55s var(--ux-spring),
+    opacity .3s;
+  transition-delay:
+    0s,
+    0s,
+    calc(var(--d, 0) * 35ms),
+    calc(var(--d, 0) * 35ms);
+}
+
+.u406-b:hover {
+  box-shadow: inset 0 0 0 1px var(--ux-ink-3);
+}
+
+.u406-b.is-fill {
+  box-shadow: inset 0 0 0 1px var(--ux-ink-3);
+}
+
+.u406-b.is-cur {
+  box-shadow: inset 0 0 0 1.5px var(--ux-accent), 0 0 0 4px var(--ux-accent-soft);
+}
+
+.u406-in {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: center;
+  font-family: inherit;
+  font-size: 22px;
+  color: transparent;
+  caret-color: var(--ux-accent);
+  outline: none;
+  -webkit-appearance: none;
+}
+
+.u406 .u406-in:focus-visible {
+  outline: none;
+}
+
+.u406-g {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ux-ink);
+  pointer-events: none;
+}
+
+.u406-g.is-pop {
+  animation: u406-pop .45s var(--ux-spring);
+}
+
+@keyframes u406-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(.4);
+  }
+}
+
+.u406-row.is-err .u406-b {
+  box-shadow: inset 0 0 0 1px var(--ux-danger);
+  background: color-mix(in srgb, var(--ux-danger) 7%, var(--ux-surface));
+}
+
+.u406-row.is-busy .u406-b {
+  animation: u406-wave .8s var(--ux-ease) infinite;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes u406-wave {
+  40% { transform: translateY(-4px); }
+}
+
+.u406-row.is-merge .u406-b {
+  transform: translateX(var(--mx)) scale(.35);
+  opacity: 0;
+  background: var(--ux-mint);
+  box-shadow: none;
+}
+
+.u406-row.is-merge .u406-g {
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.u406-ck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  opacity: 0;
+  transform: scale(.2);
+  pointer-events: none;
+  transition: transform .6s var(--ux-spring) .18s, opacity .2s .18s;
+}
+
+.u406-ck circle {
+  fill: var(--ux-mint);
+}
+
+.u406-ck path {
+  fill: none;
+  stroke: var(--ux-mint-ink);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  transition: stroke-dashoffset .45s var(--ux-ease) .45s;
+}
+
+.u406-row.is-merge + .u406-ck {
+  opacity: 1;
+  transform: none;
+}
+
+.u406-row.is-merge + .u406-ck path {
+  stroke-dashoffset: 0;
+}
+
+.u406-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .u406-row[data-len="6"] {
+    --box-w: 38px;
+    --box-gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u406,
+  .u406 *,
+  .u406 *::before,
+  .u406 *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

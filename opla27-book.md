@@ -42,7 +42,14 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-22 — Đổi "Đang làm" → "Đang phục vụ" & Tô nền xanh bàn đang có khách
+### 2026-12-22 — Nâng cấp ô nhập PIN Quản trị viên (`#406`) & Ẩn gợi ý mã PIN mặc định
+- Bỏ dòng gợi ý **`(mặc định: 9999)`** ở màn hình đăng nhập Quản trị viên (`#roleModal`), chỉ hiển thị **`Nhập mã PIN Quản trị viên`**.
+- Thay bàn phím PIN cũ (`#pinDots` + `#pinPad`) bằng bộ ô nhập mã xác thực **Lucian `#406`** (`css/u406-pin.css`, `js/u406-pin.js`):
+  - Tự động co giãn 4–6 ô theo độ dài mã PIN cấu hình thực tế của quán (`state.config.admin_pin`), kích thước chữ `22px` không gây auto-zoom trên iOS.
+  - Hỗ trợ hiệu ứng nảy chữ số (`u406-pop`), dán mã hàng loạt (`paste`), điều hướng bàn phím (`Backspace`, `ArrowLeft`, `ArrowRight`), lắc đỏ & tự xóa khi sai mã, và hiệu ứng gộp các ô thành dấu tick xanh khi đăng nhập đúng.
+  - Ánh xạ đủ token giao diện Sáng / Tối (`[data-theme="dark"]`) và hỗ trợ `prefers-reduced-motion: reduce`.
+
+### 2026-12-22 (`fc06215`) — Đổi "Đang làm" → "Đang phục vụ" & Tô nền xanh bàn đang có khách
 - Đổi toàn bộ nhãn trạng thái **`Đang làm`** thành **`Đang phục vụ`** trên bảng Tình trạng Bill, 3 nút tab cố định di động và màn hình Tổng quan (`js/u255-kanban.js`, `js/app.js`, `index.html`).
 - Ở mục **Chọn bàn / Khách đặt** trong *Nhận Order*, thay chấm xanh nhỏ bằng **nền màu xanh nổi bật** (`.chip.is-occupied`, hỗ trợ cả Sáng & Tối) và cập nhật chú thích thành **`Nền xanh = Đang có khách`**.
 
