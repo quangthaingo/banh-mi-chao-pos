@@ -1264,11 +1264,31 @@ body.role-user .hero-grid {
   border-color: var(--text-primary);
 }
 
+.chip.is-occupied {
+  background: #dbe6ff;
+  border-color: #8eb0ff;
+  color: #1e40af;
+  font-weight: 800;
+}
+
+[data-theme="dark"] .chip.is-occupied {
+  background: rgba(92, 124, 255, 0.28);
+  border-color: rgba(124, 151, 255, 0.55);
+  color: #dbe4ff;
+}
+
 .chip.accent-active.active {
   background: var(--accent);
   color: #ffffff;
   border-color: var(--accent);
   box-shadow: 0 4px 10px var(--accent-shadow);
+}
+
+.chip.is-occupied.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 4px 10px var(--accent-shadow);
 }
 
 /* Buttons */

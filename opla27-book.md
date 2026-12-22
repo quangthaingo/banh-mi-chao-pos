@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-22 — Tắt thao tác kéo-thả trên bảng Kanban (`js/u255-kanban.js`, `css/u255-kanban.css`)
+### 2026-12-22 — Đổi "Đang làm" → "Đang phục vụ" & Tô nền xanh bàn đang có khách
+- Đổi toàn bộ nhãn trạng thái **`Đang làm`** thành **`Đang phục vụ`** trên bảng Tình trạng Bill, 3 nút tab cố định di động và màn hình Tổng quan (`js/u255-kanban.js`, `js/app.js`, `index.html`).
+- Ở mục **Chọn bàn / Khách đặt** trong *Nhận Order*, thay chấm xanh nhỏ bằng **nền màu xanh nổi bật** (`.chip.is-occupied`, hỗ trợ cả Sáng & Tối) và cập nhật chú thích thành **`Nền xanh = Đang có khách`**.
+
+### 2026-12-22 (`7f18ce9`) — Tắt thao tác kéo-thả trên bảng Kanban (`js/u255-kanban.js`, `css/u255-kanban.css`)
 - Bỏ hoàn toàn thao tác kéo-thả thẻ đơn (tránh chạm nhầm khi cuộn màn hình điện thoại/máy tính bảng); chuyển đổi trạng thái chỉ qua nút bấm rõ ràng (`✓ Nhận đơn` / `✓ Nhận món thêm`, `+ Gọi thêm`, `Tính tiền` xanh lá) và 3 nút tab cố định phía trên (`Chờ nhận` · `Đang làm` · `Đã TT`).
 - Đặt `touch-action: manipulation` và `cursor: default` trên thẻ đơn để cuộn trang mượt tuyệt đối.
 

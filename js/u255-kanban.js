@@ -2,7 +2,7 @@
 
 const COL_META = [
   { key: 'pending', label: 'Chờ nhận đơn', shortLabel: 'Chờ nhận', color: '#E05263', empty: 'Không có đơn chờ nhận' },
-  { key: 'cooking', label: 'Đang làm', shortLabel: 'Đang làm', color: '#4263EC', empty: 'Chưa có đơn đang làm' },
+  { key: 'cooking', label: 'Đang phục vụ', shortLabel: 'Đang phục vụ', color: '#4263EC', empty: 'Chưa có đơn đang phục vụ' },
   { key: 'paid', label: 'Đã thanh toán', shortLabel: 'Đã TT', color: '#10B981', empty: 'Chưa có đơn thanh toán' }
 ];
 

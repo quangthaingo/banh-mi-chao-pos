@@ -1188,7 +1188,7 @@ function renderTables() {
       : `Cả <strong>${freeCount} bàn</strong> đang trống,<br>sẵn sàng đón khách!`;
   document.getElementById('heroOverviewSub').textContent =
     activeKitchen > 0
-      ? `Hiện có ${pendingBills.length} đơn chờ nhận · ${cookingUnpaidBills.length} đơn đang làm · Tổng ${ordered.length} đơn hôm nay.`
+      ? `Hiện có ${pendingBills.length} đơn chờ nhận · ${cookingUnpaidBills.length} đơn đang phục vụ · Tổng ${ordered.length} đơn hôm nay.`
       : `Bếp đang rảnh tay · Tổng ${ordered.length} đơn hôm nay.`;
 
   // Warm Peach Briefing Card
@@ -1202,7 +1202,7 @@ function renderTables() {
     document.getElementById('briefHeadline').textContent =
       pendingBills.length > 0
         ? `Còn ${pendingBills.length} đơn chờ quầy nhận`
-        : `Đang làm ${cookingUnpaidBills.length} đơn tại bếp`;
+        : `Đang phục vụ ${cookingUnpaidBills.length} đơn`;
     document.getElementById('briefCopy').textContent = `Đơn ưu tiên vào lúc ${formatClock(nextBill.checkInAt || nextBill.createdAt)} (${formatMoney(nextBill.total)}).`;
   } else {
     document.getElementById('briefNextQueue').textContent = 'Bếp đã xong';
@@ -1228,7 +1228,7 @@ function renderTables() {
   document.getElementById('overviewMetrics').innerHTML =
     metricTile('Đang có khách', `${occupiedCount} bàn`, `Trên tổng ${TABLE_LAYOUT.length} bàn quán`, 'file', 'data-scroll-floor="1"') +
     metricTile('Bàn đang trống', `${freeCount} bàn`, 'Chạm bàn để lên order', 'bolt', 'data-view="order"') +
-    metricTile('Đơn đang xử lý', `${activeKitchen} đơn`, `${pendingBills.length} chờ nhận · ${cookingUnpaidBills.length} đang làm`, 'clock', 'data-view="bills"') +
+    metricTile('Đơn đang xử lý', `${activeKitchen} đơn`, `${pendingBills.length} chờ nhận · ${cookingUnpaidBills.length} đang phục vụ`, 'clock', 'data-view="bills"') +
     fourthCard;
 
   // Render 10 table tiles in 2 zones
@@ -1391,8 +1391,7 @@ function renderOrderTableChips() {
       const occupied = Boolean(occMap[t.id]);
       const active = state.selectedTableId === t.id;
       return `
-        <button type="button" class="chip accent-active ${active ? 'active' : ''}" data-select-table="${t.id}" data-table-label="${escapeHtml(t.name)}">
-          ${occupied ? `<span style="width:7px;height:7px;border-radius:50%;background:${active ? '#ffffff' : 'var(--accent)'};display:inline-block;"></span>` : ''}
+        <button type="button" class="chip accent-active ${occupied ? 'is-occupied' : ''} ${active ? 'active' : ''}" data-select-table="${t.id}" data-table-label="${escapeHtml(t.name)}">
           <span>${escapeHtml(t.name)}</span>
         </button>
       `;
@@ -1421,7 +1420,7 @@ function renderOrderTableChips() {
         <strong>${escapeHtml(state.selectedTableName)} đang có khách</strong> (Vào ${formatClock(activeBill.checkInAt || activeBill.createdAt)} · Hiện tại ${formatMoney(activeBill.total)})
         <div style="font-size:0.74rem;color:var(--text-secondary);">Món chọn bên dưới sẽ được <strong>gọi thêm</strong> vào chính bill của bàn này.</div>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" data-open-checkout="${activeBill.id}">Tính tiền</button>
+      <button type="button" class="btn btn-success btn-sm" data-open-checkout="${activeBill.id}">Tính tiền</button>
     `;
   } else {
     banner.style.display = 'none';
@@ -1772,7 +1771,7 @@ async function submitOrder(mode, triggerBtn) {
  * ========================================================================== */
 function statusMeta(status) {
   if (status === 'pending') return { label: 'Chờ nhận đơn', cls: 'badge-pending' };
-  return { label: 'Đang làm', cls: 'badge-cooking' };
+  return { label: 'Đang phục vụ', cls: 'badge-cooking' };
 }
 
 function buildBillCardHtml(bill, nextPendingId) {
