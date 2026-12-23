@@ -8,7 +8,7 @@ import {
   DEFAULT_QR_IMAGE
 } from './api.js?v=20261223c';
 import { exportBillToPdf, printBillReceipt } from './pdf.js';
-import { createBillKanban } from './u255-kanban.js?v=20261223d';
+import { createBillKanban } from './u255-kanban.js?v=20261223f';
 import { createAdminNotifier } from './u290-notify.js';
 import { createPinCodeInput } from './u406-pin.js';
 import { createExpandingSideRail } from './u040-rail.js';

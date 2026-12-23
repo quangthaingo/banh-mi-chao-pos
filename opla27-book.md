@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-23 — Animation số liệu chạy từ `0` & Chọn 7 ngày xem thời tiết theo giờ (`js/app.js`, `js/weather.js`, `css/weather.css`)
+### 2026-12-23 — Cố định chiều cao cột Tình trạng Bill & Cuộn nội bộ (`js/u255-kanban.js`, `css/u255-kanban.css`)
+- Cố định chiều cao khung mỗi cột **`Đang phục vụ`** & **`Đã thanh toán`** theo chiều cao màn hình (`clamp(380px, calc(100dvh - 300px), 680px)` trên máy tính bảng/desktop và `clamp(340px, calc(100dvh - 280px), 620px)` trên điện thoại).
+- Ghim cố định tiêu đề cột + số lượng đơn phía trên; khi có nhiều đơn chỉ cuộn mượt bên trong danh sách `.u255-list` (`overscroll-behavior-y: contain`) và **tự giữ nguyên vị trí đang cuộn (`scrollTop`)** mỗi lần đồng bộ nền 5 giây.
+
+### 2026-12-23 (`ea6ea65`) — Animation số liệu chạy từ `0` & Chọn 7 ngày xem thời tiết theo giờ (`js/app.js`, `js/weather.js`, `css/weather.css`)
 - **Hiệu ứng số liệu chạy từ `0` lên lần đầu truy cập (`js/app.js`):** Bổ sung [`animateNumbersIn`](file:///home/antigravity/banh-mi-chao-pos/js/app.js) chạy mượt (`700ms`, ease-out cubic) cho các thẻ KPI doanh thu, số bàn/đơn, điểm hòa vốn và lịch sử khi lần đầu mở từng trang (chỉ chạy 1 lần, không gây nhấp nháy khi đồng bộ nền 5 giây; tôn trọng `prefers-reduced-motion: reduce`).
 - **Thẻ thời tiết Cà Mau chọn ngày xem theo giờ (`js/weather.js`, `css/weather.css`):** Nâng cấp lên dự báo **7 ngày** (`Hôm nay`, `Ngày mai`, `T6` → `T3`); chạm vào bất kỳ ngày nào sẽ cập nhật ngay tóm tắt thời tiết và dải dự báo theo giờ (`06h → 17h`) của ngày đó, kèm hiệu ứng nhiệt độ chạy từ `0°` lên lần đầu mở.
 

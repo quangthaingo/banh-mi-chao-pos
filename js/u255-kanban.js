@@ -63,7 +63,7 @@ export function createBillKanban(rootEl) {
     c.dataset.c = String(idx);
     c.setAttribute('role', 'list');
     c.setAttribute('aria-label', meta.label);
-    c.innerHTML = `<div class="u255-ch"><i style="background:${meta.color}"></i><span>${escapeHtml(meta.label)}</span><b>0</b></div>`;
+    c.innerHTML = `<div class="u255-ch"><i style="background:${meta.color}"></i><span>${escapeHtml(meta.label)}</span><b>0</b></div><div class="u255-list"></div>`;
     bd.appendChild(c);
     return c;
   });
@@ -99,13 +99,14 @@ export function createBillKanban(rootEl) {
 
   function updateEmptyStates() {
     cols.forEach((c, i) => {
-      const hasCard = c.querySelector('.u255-cd');
-      const existingEmpty = c.querySelector('.u255-empty');
+      const list = c.querySelector('.u255-list') || c;
+      const hasCard = list.querySelector('.u255-cd');
+      const existingEmpty = list.querySelector('.u255-empty');
       if (!hasCard && !existingEmpty) {
         const em = document.createElement('div');
         em.className = 'u255-empty';
         em.textContent = COL_META[i].empty;
-        c.appendChild(em);
+        list.appendChild(em);
       } else if (hasCard && existingEmpty) {
         existingEmpty.remove();
       }
@@ -130,8 +131,14 @@ export function createBillKanban(rootEl) {
   }
 
   function render(bills, opts = {}) {
+    const savedScrolls = cols.map((c) => {
+      const list = c.querySelector('.u255-list');
+      return list ? list.scrollTop : 0;
+    });
+
     cols.forEach((c) => {
-      c.querySelectorAll('.u255-cd, .u255-empty').forEach((el) => el.remove());
+      const list = c.querySelector('.u255-list') || c;
+      list.querySelectorAll('.u255-cd, .u255-empty').forEach((el) => el.remove());
     });
 
     const formatMoney = opts.formatMoney || ((n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`);
@@ -228,10 +235,18 @@ export function createBillKanban(rootEl) {
         </div>
       `;
 
-      cols[colIdx].appendChild(card);
+      const targetList = cols[colIdx].querySelector('.u255-list') || cols[colIdx];
+      targetList.appendChild(card);
     });
 
     updateCounts();
+
+    cols.forEach((c, i) => {
+      const list = c.querySelector('.u255-list');
+      if (list && savedScrolls[i] > 0) {
+        list.scrollTop = savedScrolls[i];
+      }
+    });
   }
 
   return { render };
