@@ -231,6 +231,92 @@
   gap: 8px;
 }
 
+.u255-cd-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.u255-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.u255-timer svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.u255-timer b {
+  font-weight: 800;
+}
+
+/* Dưới 5 phút: xanh lá */
+.u255-timer.is-green {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+[data-theme="dark"] .u255-timer.is-green {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.42);
+}
+
+/* 5 phút -> 12 phút: cam */
+.u255-timer.is-orange {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fdba74;
+}
+
+[data-theme="dark"] .u255-timer.is-orange {
+  background: rgba(249, 115, 22, 0.24);
+  color: #fdba74;
+  border-color: rgba(249, 115, 22, 0.48);
+}
+
+/* Trên 12 phút -> 30 phút: đỏ */
+.u255-timer.is-red {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+[data-theme="dark"] .u255-timer.is-red {
+  background: rgba(239, 68, 68, 0.26);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.52);
+}
+
+/* Trên 30 phút: đỏ đậm */
+.u255-timer.is-crimson {
+  background: #991b1b;
+  color: #ffffff;
+  border-color: #7f1d1d;
+  box-shadow: 0 2px 8px rgba(153, 27, 27, 0.35);
+}
+
+[data-theme="dark"] .u255-timer.is-crimson {
+  background: #991b1b;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
 .u255-del-btn {
   flex-shrink: 0;
   min-height: 30px;

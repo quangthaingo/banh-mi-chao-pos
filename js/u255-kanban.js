@@ -13,6 +13,27 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function formatElapsedMMSS(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const mm = Math.floor(s / 60);
+  const ss = s % 60;
+  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+
+function getTimerLevelClass(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  if (s > 1800) return 'is-crimson'; // > 30 phút: đỏ đậm
+  if (s > 720) return 'is-red';      // > 12 phút: đỏ
+  if (s >= 300) return 'is-orange';  // 5 -> 12 phút: cam
+  return 'is-green';                 // < 5 phút: xanh
+}
+
+function parseStartMs(iso) {
+  if (!iso) return Date.now();
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? t : Date.now();
+}
+
 export function createBillKanban(rootEl) {
   if (!rootEl) return null;
 
@@ -59,6 +80,23 @@ export function createBillKanban(rootEl) {
     });
   }
 
+  function tickTimers() {
+    const now = Date.now();
+    rootEl.querySelectorAll('.u255-timer[data-wait-start]').forEach((el) => {
+      const startMs = Number(el.dataset.waitStart);
+      if (!Number.isFinite(startMs)) return;
+      const elapsedSec = Math.max(0, Math.floor((now - startMs) / 1000));
+      const b = el.querySelector('b');
+      if (b) b.textContent = formatElapsedMMSS(elapsedSec);
+      const cls = getTimerLevelClass(elapsedSec);
+      el.classList.remove('is-green', 'is-orange', 'is-red', 'is-crimson');
+      el.classList.add(cls);
+    });
+  }
+
+  if (rootEl._u255TimerId) clearInterval(rootEl._u255TimerId);
+  rootEl._u255TimerId = setInterval(tickTimers, 1000);
+
   function updateEmptyStates() {
     cols.forEach((c, i) => {
       const hasCard = c.querySelector('.u255-cd');
@@ -99,6 +137,7 @@ export function createBillKanban(rootEl) {
     const formatMoney = opts.formatMoney || ((n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`);
     const formatClock = opts.formatClock || (() => '');
     const timeAgoVN = opts.timeAgoVN || (() => '');
+    const nowMs = Date.now();
 
     // Strictly sort ascending by queue number (1, 2, 3, 4...) — fixed order, no moving
     const sorted = [...(bills || [])].sort((a, b) => {
@@ -136,9 +175,22 @@ export function createBillKanban(rootEl) {
         ? `<button type="button" class="btn btn-soft btn-sm" data-add-more-table="${escapeHtml(bill.tableId)}">+ Gọi thêm</button>`
         : '';
       const checkoutBtn = `<button type="button" class="btn ${isPaid ? 'btn-secondary' : 'btn-success'} btn-sm" data-open-checkout="${bill.id}">${isPaid ? 'Xem / PDF' : 'Tính tiền'}</button>`;
-      const deleteBtn = !isPaid
-        ? `<button type="button" class="u255-del-btn" data-delete-bill="${escapeHtml(bill.id)}" title="Xóa đơn (đổi bàn / order nhầm)" aria-label="Xóa đơn #${String(bill.queueNo).padStart(2, '0')}">✕ Xóa</button>`
-        : '';
+
+      let topRightHtml = '';
+      if (!isPaid) {
+        const startMs = parseStartMs(bill.checkInAt || bill.createdAt);
+        const elapsedSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
+        const lvlCls = getTimerLevelClass(elapsedSec);
+        topRightHtml = `
+          <div class="u255-cd-top-right">
+            <span class="u255-timer ${lvlCls}" data-wait-start="${startMs}" title="Thời gian khách đã chờ (mm:ss)" aria-label="Thời gian chờ ${formatElapsedMMSS(elapsedSec)}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <b>${formatElapsedMMSS(elapsedSec)}</b>
+            </span>
+            <button type="button" class="u255-del-btn" data-delete-bill="${escapeHtml(bill.id)}" title="Xóa đơn (đổi bàn / order nhầm)" aria-label="Xóa đơn #${String(bill.queueNo).padStart(2, '0')}">✕ Xóa</button>
+          </div>
+        `;
+      }
 
       const payLabel = isPaid ? (bill.paymentMethod === 'qr' ? 'Đã TT · QR' : 'Đã TT · Tiền mặt') : 'Đang phục vụ';
       const actionsCls = primaryBtn ? 'u255-cd-actions' : 'u255-cd-actions single-action';
@@ -159,7 +211,7 @@ export function createBillKanban(rootEl) {
             <div class="u255-cd-time">${escapeHtml(timeMeta)}</div>
             <span class="u255-tag" style="background:${tagColor}">${tagText}</span>
           </div>
-          ${deleteBtn}
+          ${topRightHtml}
         </div>
         <em class="u255-chk" aria-hidden="true"></em>
         <div class="u255-cd-items">${itemsHtml}</div>

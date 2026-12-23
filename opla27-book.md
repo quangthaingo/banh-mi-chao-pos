@@ -42,7 +42,15 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-23 — Nâng cấp toàn diện 7 hạng mục vận hành Ốp La Chảo 27
+### 2026-12-23 — Đồng hồ đếm thời gian chờ `mm:ss` kế bên nút Xóa (`js/u255-kanban.js`, `css/u255-kanban.css`)
+- Thêm ô đồng hồ đếm thời gian thực `mm:ss` (cập nhật mỗi giây, dùng `tabular-nums`) ngay bên cạnh nút **`✕ Xóa`** trên từng thẻ đơn **`Đang phục vụ`**, bắt đầu đếm từ lúc nhân viên lên đơn (`checkInAt` / `createdAt`).
+- Tự động đổi màu theo 4 mốc thời gian chờ của khách (hỗ trợ cả giao diện Sáng & Tối):
+  - **Dưới 5 phút (`< 05:00`):** Xanh lá (`.is-green`)
+  - **Từ 5 phút đến 12 phút (`05:00 – 12:00`):** Cam (`.is-orange`)
+  - **Trên 12 phút đến 30 phút (`> 12:00 – 30:00`):** Đỏ (`.is-red`)
+  - **Trên 30 phút (`> 30:00`):** Đỏ đậm nền đỏ chữ trắng (`.is-crimson`)
+
+### 2026-12-23 (`a81befd`) — Nâng cấp toàn diện 7 hạng mục vận hành Ốp La Chảo 27
 1. **Quản lý đơn hàng (`js/u255-kanban.js`, `css/u255-kanban.css`, `js/app.js`, `js/api.js`):**
    - Bỏ hoàn toàn cột **Chờ nhận đơn** và nút tick **Nhận đơn**; giữ đúng 2 cột **`Đang phục vụ`** & **`Đã thanh toán`** (2 nút tab cố định trên di động). Đơn mới đi thẳng vào `Đang phục vụ`, xếp cố định theo thứ tự `#01 → #02 → #03 → #04`, không cho di chuyển.
    - Bổ sung nút **`✕ Xóa`** (có xác nhận, dùng cho cả Nhân viên & Quản lý) trên thẻ đơn đang phục vụ và cửa sổ chi tiết bàn, đồng bộ `cancelBill` về Google Sheets và trả bàn trống.
