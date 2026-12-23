@@ -1,0 +1,140 @@
+/* Cà Mau Hourly Weather Widget — iOS Weather Glass Strip Style */
+
+.weather-card {
+  position: relative;
+  border-radius: 20px;
+  padding: 15px 18px 16px;
+  margin-bottom: 14px;
+  background: linear-gradient(145deg, #6b8199 0%, #546a82 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 30px -18px rgba(32, 46, 70, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  font-family: var(--font-sans, 'Be Vietnam Pro', sans-serif);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .weather-card {
+  background: linear-gradient(145deg, #2b3a54 0%, #1d293e 100%);
+  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.weather-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.weather-summary {
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.96);
+  letter-spacing: -0.01em;
+}
+
+.weather-loc {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  white-space: nowrap;
+}
+
+.weather-hours {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 13px;
+}
+
+.weather-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 4px 2px;
+  border-radius: 12px;
+}
+
+.weather-slot.is-now {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.weather-hr {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-ico {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+
+.weather-ico svg {
+  width: 26px;
+  height: 26px;
+}
+
+.weather-rain {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #bae6fd;
+  margin-top: -5px;
+  min-height: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-temp {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .weather-card {
+    padding: 13px 13px 14px;
+    border-radius: 18px;
+  }
+
+  .weather-head {
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 10px;
+  }
+
+  .weather-summary {
+    font-size: 0.88rem;
+  }
+
+  .weather-hours {
+    gap: 2px;
+    padding-top: 10px;
+  }
+
+  .weather-hr {
+    font-size: 0.74rem;
+  }
+
+  .weather-ico svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .weather-temp {
+    font-size: 0.96rem;
+  }
+}

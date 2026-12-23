@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/u406-pin.css" />
   <link rel="stylesheet" href="css/u040-rail.css" />
   <link rel="stylesheet" href="css/u415-breadcrumb.css" />
+  <link rel="stylesheet" href="css/weather.css" />
 </head>
 <body class="role-user">
   <div class="app-layout ux u040" id="appShell">
@@ -61,25 +62,19 @@
             </button>
           </li>
           <li class="admin-only">
-            <button type="button" class="u040-it side-nav-btn admin-only" data-view="market" id="sideMarket" style="--i:3" title="Sổ Đi Chợ">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-              <span>Sổ Đi Chợ</span>
-            </button>
-          </li>
-          <li class="admin-only">
-            <button type="button" class="u040-it side-nav-btn admin-only" data-view="analytics" id="sideAnalytics" style="--i:4" title="Hòa vốn & Thống kê">
+            <button type="button" class="u040-it side-nav-btn admin-only" data-view="analytics" id="sideAnalytics" style="--i:3" title="Hòa vốn & Thống kê">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
               <span>Hòa vốn &amp; Thống kê</span>
             </button>
           </li>
           <li class="admin-only">
-            <button type="button" class="u040-it side-nav-btn admin-only" data-view="logs" id="sideLogs" style="--i:5" title="Lịch sử (Log)">
+            <button type="button" class="u040-it side-nav-btn admin-only" data-view="logs" id="sideLogs" style="--i:4" title="Lịch sử (Log)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
               <span>Lịch sử (Log)</span>
             </button>
           </li>
           <li class="admin-only">
-            <button type="button" class="u040-it side-nav-btn admin-only" data-view="settings" id="sideSettings" style="--i:6" title="Cài đặt">
+            <button type="button" class="u040-it side-nav-btn admin-only" data-view="settings" id="sideSettings" style="--i:5" title="Cài đặt">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5V13M5 9V4.5M12 19.5V11M12 7V4.5M19 19.5V15M19 11V4.5M3 13h4M10 7h4M17 15h4"/></svg>
               <span>Cài đặt</span>
             </button>
@@ -180,6 +175,7 @@
               <h2>Sơ đồ bàn &amp; Phục vụ</h2>
               <p class="heading-sub">Chạm bàn trống để mở đơn mới · Chạm bàn đang có khách để gọi thêm hoặc tính tiền.</p>
             </div>
+            <div class="badge badge-neutral no-dot" id="tablesDateBadge" style="font-size:0.8rem;padding:7px 12px;font-weight:700;">Đang tải lịch...</div>
           </div>
 
           <!-- Signature Hero + Warm Peach Briefing Grid -->
@@ -281,13 +277,13 @@
 
               <div class="section-header">
                 <h3 class="section-title">Menu Ốp La Chảo 27</h3>
-                <span class="section-caption">Ốp la / Chín kỹ</span>
+                <span class="section-caption">Ốp la / Chín</span>
               </div>
               <div class="menu-grid" id="mainMenuGrid"></div>
 
               <div class="section-header">
                 <h3 class="section-title">Gọi thêm</h3>
-                <span class="section-caption">Bánh mì &amp; Xíu mại</span>
+                <span class="section-caption">Bánh mì · Xíu mại · Trứng · Xúc xích · Chả lụa · Pate</span>
               </div>
               <div class="addon-grid" id="addonMenuGrid"></div>
 
@@ -301,7 +297,7 @@
 
               <div class="card card-padded">
                 <div class="section-header" style="margin-bottom:8px;">
-                  <h3 class="section-title">Ghi chú đơn hàng</h3>
+                  <h3 class="section-title">📝 Ghi chú đơn hàng</h3>
                   <button type="button" class="btn-sm" id="btnClearNote" style="color:var(--text-tertiary);font-weight:700;">Xóa</button>
                 </div>
                 <div class="chip-row" style="margin-bottom:10px;" id="quickNoteChips">
@@ -311,7 +307,7 @@
                   <button type="button" class="chip" data-note="Để bánh mì riêng">Để bánh mì riêng</button>
                   <button type="button" class="chip" data-note="Không salad">Không salad</button>
                 </div>
-                <input type="text" class="input" id="orderNoteInput" placeholder="Ghi chú thêm cho bếp..." />
+                <input type="text" class="input" id="orderNoteInput" style="font-size:1.02rem;font-weight:700;min-height:48px;padding:10px 14px;" placeholder="Nhập ghi chú rõ ràng cho bếp..." />
               </div>
             </div>
 
@@ -333,99 +329,15 @@
             <div>
               <div class="eyebrow">HÀNG ĐỢI BẾP THEO THỨ TỰ</div>
               <h2>Tình trạng Bill hôm nay</h2>
-              <p class="heading-sub">Xếp theo thứ tự khách đặt · Ghi nhận Check-in / Check-out tự động.</p>
+              <p class="heading-sub">Xếp cố định theo thứ tự #01 → #02 → #03 · Bếp không cần chạm nhận đơn.</p>
             </div>
-            <div id="adminQueueHint" style="display:none;">
-              <span class="badge badge-accent">Quyền Admin: Cập nhật 1 chạm</span>
-            </div>
+            <div class="badge badge-neutral no-dot" id="billsDateBadge" style="font-size:0.8rem;padding:7px 12px;font-weight:700;">Đang tải lịch...</div>
           </div>
 
-          <div class="bills-toolbar bills-mobile-only" style="display:none;">
-            <div class="segmented full-width" id="billStatusFilter">
-              <button type="button" class="segmented-btn active" data-filter="all">Tất cả <span class="segmented-count" id="cntAll">0</span></button>
-              <button type="button" class="segmented-btn" data-filter="pending">Chờ nhận <span class="segmented-count" id="cntPending">0</span></button>
-              <button type="button" class="segmented-btn" data-filter="cooking">Đang phục vụ <span class="segmented-count" id="cntCooking">0</span></button>
-            </div>
-          </div>
+          <!-- Dự báo thời tiết Phường Tân Thành, tỉnh Cà Mau -->
+          <div id="billsWeatherCard" class="weather-card" aria-label="Dự báo thời tiết Cà Mau" hidden></div>
 
-          <div class="bills-grid bills-mobile-only" id="billsListMobile" style="display:none;"></div>
-
-          <div id="billsKanbanBoard" aria-label="Bảng Kanban tình trạng Bill"></div>
-        </section>
-
-        <!-- ============ VIEW 3: SỔ ĐI CHỢ (ADMIN) ============ -->
-        <section class="view-section" id="view-market">
-          <div class="page-heading">
-            <div>
-              <div class="eyebrow">QUẢN LÝ NGUYÊN VẬT LIỆU NGÀY</div>
-              <h2>Sổ Đi Chợ Hằng Ngày</h2>
-              <p class="heading-sub">Chọn nhanh nhà cung cấp quen của quán để tự động tính Base hòa vốn ngày.</p>
-            </div>
-            <input type="date" class="input" id="marketDateInput" style="width:auto;min-height:38px;padding:6px 10px;" />
-          </div>
-
-          <div class="card market-summary-banner">
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">Tổng đi chợ ngày chọn</span>
-              <span class="mini-kpi-val" id="marketTodayTotal">0đ</span>
-            </div>
-            <div class="mini-kpi">
-              <span class="mini-kpi-label">Mục tiêu hòa vốn hôm nay</span>
-              <span class="mini-kpi-val" id="marketBreakEvenTarget" style="color:var(--accent);">0đ</span>
-            </div>
-          </div>
-
-          <div class="market-layout">
-            <form class="card card-padded" id="marketForm" style="display:flex;flex-direction:column;gap:12px;">
-              <h3 class="section-title">Thêm khoản chi / đi chợ</h3>
-              <div class="chip-scroll" id="marketQuickChips">
-                <button type="button" class="chip" data-name="Thành Trinh (Bò, chả, xúc xích)" data-unit="lô">Thành Trinh</button>
-                <button type="button" class="chip" data-name="Bánh mì Ba Nhàn" data-unit="ổ">Bánh mì Ba Nhàn</button>
-                <button type="button" class="chip" data-name="Trứng" data-unit="vỉ">Trứng</button>
-                <button type="button" class="chip" data-name="Quầy thịt heo An" data-unit="kg">Thịt heo An</button>
-                <button type="button" class="chip" data-name="Tạp hoá Ngọc Như" data-unit="lô">Tạp hoá Ngọc Như</button>
-                <button type="button" class="chip" data-name="Rau" data-unit="phần">Rau</button>
-                <button type="button" class="chip" data-name="Chợ" data-unit="phần">Chợ</button>
-                <button type="button" class="chip" data-name="Bà Dì, Tài (Nhân công)" data-unit="ca">Bà Dì, Tài</button>
-                <button type="button" class="chip" data-name="Ăn sáng, Vé số, Gas" data-unit="phần">Ăn sáng / Gas</button>
-              </div>
-              <div class="field">
-                <label class="field-label" for="mktName">Nhà cung cấp / Nguyên vật liệu</label>
-                <input type="text" id="mktName" class="input" placeholder="VD: Thành Trinh, Trứng, Bánh mì..." required />
-              </div>
-              <div class="form-grid-3">
-                <div class="field">
-                  <label class="field-label" for="mktQty">Số lượng</label>
-                  <input type="number" id="mktQty" class="input mono" step="0.1" min="0.1" value="1" required />
-                </div>
-                <div class="field">
-                  <label class="field-label" for="mktUnit">Đơn vị</label>
-                  <input type="text" id="mktUnit" class="input" value="lô" placeholder="lô, kg, vỉ..." />
-                </div>
-                <div class="field">
-                  <label class="field-label" for="mktUnitPrice">Đơn giá (đ)</label>
-                  <input type="number" id="mktUnitPrice" class="input mono" step="1000" min="0" placeholder="35000" />
-                </div>
-              </div>
-              <div class="field">
-                <label class="field-label" for="mktTotalCost">Thành tiền (đ) — Tự tính hoặc nhập trực tiếp</label>
-                <input type="number" id="mktTotalCost" class="input mono" step="1000" min="1000" placeholder="VD: 450000" required />
-              </div>
-              <div class="field">
-                <label class="field-label" for="mktNote">Ghi chú (tùy chọn)</label>
-                <input type="text" id="mktNote" class="input" placeholder="Ghi chú thêm..." />
-              </div>
-              <button type="submit" class="btn btn-primary btn-full" id="btnAddMarket">+ Lưu khoản đi chợ</button>
-            </form>
-
-            <div class="card card-padded">
-              <div class="section-header">
-                <h3 class="section-title">Danh sách đã chi</h3>
-                <span class="section-caption" id="marketItemCount">0 khoản</span>
-              </div>
-              <div class="market-item-list" id="marketItemList"></div>
-            </div>
-          </div>
+          <div id="billsKanbanBoard" aria-label="Bảng tình trạng Bill"></div>
         </section>
 
         <!-- ============ VIEW 4: HÒA VỐN & THỐNG KÊ (CLIENT DESK WORKSPACE) ============ -->
@@ -476,7 +388,7 @@
                     <span class="waterfall-val" id="beCarryVal">0đ</span>
                   </div>
                   <div class="waterfall-box">
-                    <span class="waterfall-label">+ Đi chợ hôm nay</span>
+                    <span class="waterfall-label">+ Chi phí hôm nay</span>
                     <span class="waterfall-val" id="beMarketVal">0đ</span>
                   </div>
                   <div class="waterfall-box">
@@ -484,6 +396,20 @@
                     <span class="waterfall-val" style="color:var(--accent);" id="beBaseVal">0đ</span>
                   </div>
                 </div>
+
+                <!-- Nhập thủ công chi phí / điểm hòa vốn hằng ngày -->
+                <form id="manualBreakevenForm" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <label class="field-label" for="beManualCostInput" style="margin:0;font-weight:800;">Nhập chi phí / Điểm hòa vốn ngày</label>
+                    <input type="date" class="input" id="marketDateInput" style="width:auto;min-height:34px;padding:4px 8px;font-size:0.78rem;" />
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                    <input type="text" inputmode="numeric" class="input mono" id="beManualCostInput" style="font-weight:800;font-size:0.96rem;" placeholder="VD: 1.500.000" required />
+                    <button type="submit" class="btn btn-primary" id="btnAddManualBreakeven" style="min-height:42px;padding:0 16px;white-space:nowrap;">+ Lưu mốc ngày</button>
+                  </div>
+                  <input type="text" class="input" id="beManualNoteInput" style="font-size:0.82rem;" placeholder="Ghi chú tùy chọn (VD: Nguyên liệu + nhân công hôm nay)..." />
+                  <div id="marketItemList" class="market-item-list" style="margin-top:4px;"></div>
+                </form>
 
                 <!-- AI Tính số chảo cần bán để hòa vốn -->
                 <div id="aiBreakEvenPansBox" class="ai-pan-box"></div>
@@ -769,10 +695,6 @@
       <span>Bill</span>
       <span class="nav-badge" id="mobileActiveBillsBadge" style="display:none;">0</span>
     </button>
-    <button type="button" class="nav-item admin-only" data-view="market" id="navMarketMobile">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-      <span>Đi chợ</span>
-    </button>
     <button type="button" class="nav-item admin-only" data-view="analytics" id="navAnalyticsMobile">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
       <span>Thống kê</span>
@@ -977,6 +899,6 @@
   <!-- ==================== HIDDEN PRINT RECEIPT AREA ==================== -->
   <div id="printReceiptArea"></div>
 
-  <script type="module" src="js/app.js?v=20261223b"></script>
+  <script type="module" src="js/app.js?v=20261223c"></script>
 </body>
 </html>

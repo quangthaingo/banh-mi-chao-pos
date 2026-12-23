@@ -45,8 +45,8 @@
 
 .u255-bd {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   align-items: start;
 }
 
@@ -60,7 +60,7 @@
     top: calc(var(--header-h, 66px) + 6px);
     z-index: 18;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     padding: 5px;
     margin-bottom: 10px;
@@ -229,7 +229,29 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding-right: 22px;
+}
+
+.u255-del-btn {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--ux-danger) 30%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ux-danger) 10%, transparent);
+  color: var(--ux-danger);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s, color 0.16s;
+}
+
+.u255-del-btn:hover {
+  background: var(--ux-danger);
+  color: #ffffff;
 }
 
 .u255-cd-title {
@@ -256,7 +278,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   color: var(--ux-ink-2);
 }
 
@@ -308,13 +330,22 @@
 }
 
 .u255-cd-note {
-  margin-top: 7px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: var(--status-pending-bg);
-  color: var(--status-pending-text);
-  font-size: 0.76rem;
-  font-weight: 600;
+  margin-top: 9px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(245, 158, 11, 0.16);
+  border-left: 4px solid #d97706;
+  color: var(--ux-ink);
+  font-size: 0.96rem;
+  line-height: 1.45;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+[data-theme="dark"] .u255-cd-note {
+  background: rgba(251, 191, 36, 0.18);
+  border-left-color: #fbbf24;
+  color: #fef3c7;
 }
 
 .u255-cd-foot {
@@ -399,12 +430,12 @@
   transform: rotate(45deg);
 }
 
-.u255-col[data-c="2"] .u255-cd-title {
+.u255-col[data-c="1"] .u255-cd-title {
   text-decoration-line: line-through;
   color: var(--ux-ink-3);
 }
 
-.u255-col[data-c="2"] .u255-cd em.u255-chk {
+.u255-col[data-c="1"] .u255-cd em.u255-chk {
   transform: none;
 }
 

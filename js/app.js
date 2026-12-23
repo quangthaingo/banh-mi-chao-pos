@@ -6,13 +6,15 @@ import {
   getTodayStr,
   TABLE_LAYOUT,
   DEFAULT_QR_IMAGE
-} from './api.js?v=20261223';
+} from './api.js?v=20261223c';
 import { exportBillToPdf, printBillReceipt } from './pdf.js';
-import { createBillKanban } from './u255-kanban.js';
+import { createBillKanban } from './u255-kanban.js?v=20261223c';
 import { createAdminNotifier } from './u290-notify.js';
 import { createPinCodeInput } from './u406-pin.js';
 import { createExpandingSideRail } from './u040-rail.js';
 import { createHeaderBreadcrumb } from './u415-breadcrumb.js';
+import { formatSolarLunarVN } from './lunar.js';
+import { loadCaMauWeather } from './weather.js';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -1089,6 +1091,17 @@ function applyRole(role) {
   updateShiftGateUI();
 }
 
+function renderSolarLunarBadges() {
+  const info = formatSolarLunarVN(state.today);
+  ['tablesDateBadge', 'billsDateBadge'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = info.combined;
+    el.classList.toggle('badge-accent', info.lunar.isSpecial);
+    el.classList.toggle('badge-neutral', !info.lunar.isSpecial);
+  });
+}
+
 function buildBreadcrumbTrail() {
   const shop = state.config.shop_name || 'Ốp La Chảo 27';
   const home = { label: shop, view: 'tables', ariaLabel: `Trang chủ — ${shop}` };
@@ -1107,8 +1120,6 @@ function buildBreadcrumbTrail() {
       ];
     case 'bills':
       return [home, shopStep, salesGroup, { label: 'Tình trạng Bill', view: 'bills' }];
-    case 'market':
-      return [home, shopStep, adminGroup, { label: 'Sổ Đi Chợ', view: 'market' }];
     case 'analytics':
       return [home, shopStep, adminGroup, { label: 'Hòa vốn & Thống kê', view: 'analytics' }];
     case 'logs':
@@ -1127,7 +1138,8 @@ function updateHeaderBreadcrumb(instant = false) {
 }
 
 function switchView(viewName) {
-  const adminViews = ['market', 'analytics', 'logs', 'settings'];
+  if (viewName === 'market') viewName = 'analytics';
+  const adminViews = ['analytics', 'logs', 'settings'];
   if (adminViews.includes(viewName) && state.role !== 'admin') {
     openRoleModal('admin');
     return;
@@ -1157,8 +1169,10 @@ function switchView(viewName) {
 
   if (viewName === 'tables') renderTables();
   if (viewName === 'order') { renderOrderTableChips(); renderMenu(); renderCartPanels(); }
-  if (viewName === 'bills') renderBills();
-  if (viewName === 'market') renderMarket();
+  if (viewName === 'bills') {
+    renderBills();
+    loadCaMauWeather(document.getElementById('billsWeatherCard'));
+  }
   if (viewName === 'analytics') renderAnalytics();
   if (viewName === 'logs') renderLogs();
   if (viewName === 'settings') renderSettings();
@@ -1388,12 +1402,12 @@ function openTableDetailModal(tableInfo, bill) {
 
   document.getElementById('tableDetailBody').innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <span class="badge ${st.cls}">Bếp: ${pendingCount > 0 && receivedCnt > 0 ? `Có ${pendingCount} món mới chưa làm` : st.label}</span>
+      <span class="badge badge-accent">Đang phục vụ</span>
       <span class="section-caption">Mã đơn: ${escapeHtml(bill.id)}</span>
     </div>
     <div class="receipt-card">
       ${itemsHtml}
-      ${bill.note ? `<div style="font-size:0.78rem;color:var(--status-pending-text);padding-top:4px;">Ghi chú: ${escapeHtml(bill.note)}</div>` : ''}
+      ${bill.note ? `<div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(245,158,11,0.16);border-left:4px solid #d97706;font-size:0.96rem;font-weight:800;color:var(--text-primary);line-height:1.4;">📝 Ghi chú: ${escapeHtml(bill.note)}</div>` : ''}
       <div class="receipt-total-row">
         <span>Tổng tạm tính</span>
         <span class="mono" style="font-size:1.25rem;color:var(--accent);">${formatMoney(bill.total)}</span>
@@ -1402,12 +1416,17 @@ function openTableDetailModal(tableInfo, bill) {
   `;
 
   document.getElementById('tableDetailFooter').innerHTML = `
-    <div class="form-grid-2">
-      <button type="button" class="btn btn-primary btn-full" id="btnTableAddMore">
-        + Gọi thêm
-      </button>
-      <button type="button" class="btn btn-success btn-full" id="btnTableCheckout">
-        Tính tiền
+    <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+      <div class="form-grid-2">
+        <button type="button" class="btn btn-primary btn-full" id="btnTableAddMore">
+          + Gọi thêm
+        </button>
+        <button type="button" class="btn btn-success btn-full" id="btnTableCheckout">
+          Tính tiền
+        </button>
+      </div>
+      <button type="button" class="btn btn-soft btn-full" id="btnTableDeleteBill" style="color:var(--danger);font-weight:700;">
+        ✕ Xóa đơn (đổi bàn / order nhầm)
       </button>
     </div>
   `;
@@ -1424,7 +1443,45 @@ function openTableDetailModal(tableInfo, bill) {
     openCheckoutModal(bill.id);
   });
 
+  document.getElementById('btnTableDeleteBill').addEventListener('click', () => {
+    closeModal('tableDetailModal');
+    deleteActiveBill(bill.id);
+  });
+
   openModal('tableDetailModal');
+}
+
+function deleteActiveBill(billId) {
+  const bill = state.bills.find((b) => b.id === billId);
+  if (!bill || bill.paymentStatus === 'paid') return;
+
+  const ok = window.confirm(
+    `Xác nhận xóa Bill #${String(bill.queueNo).padStart(2, '0')} (${bill.tableName} · ${formatMoney(bill.total)})?\n\nBàn sẽ được trả về trạng thái trống.`
+  );
+  if (!ok) return;
+
+  const billIdx = state.bills.findIndex((b) => b.id === billId);
+  const allIdx = state.allBills.findIndex((b) => b.id === billId);
+  if (billIdx >= 0) state.bills.splice(billIdx, 1);
+  if (allIdx >= 0 && state.allBills !== state.bills) state.allBills.splice(allIdx, 1);
+
+  logActivity(
+    'order',
+    'Xóa / hủy đơn đang phục vụ',
+    `${bill.tableName} · Bill #${String(bill.queueNo).padStart(2, '0')} · ${formatMoney(bill.total)}`
+  );
+  refreshAfterLocalChange();
+  showToast(`Đã xóa Bill #${String(bill.queueNo).padStart(2, '0')} (${bill.tableName})`);
+
+  queueWrite(
+    () => api.cancelBill(resolveBillId(billId)),
+    (err) => {
+      if (billIdx >= 0) state.bills.splice(billIdx, 0, bill);
+      if (allIdx >= 0 && state.allBills !== state.bills) state.allBills.splice(allIdx, 0, bill);
+      refreshAfterLocalChange();
+      showToast(`Lỗi xóa đơn trên Sheet: ${err.message}`, { duration: 6000 });
+    }
+  );
 }
 
 /* ============================================================================
@@ -1541,7 +1598,7 @@ function renderMenu() {
   mainGrid.innerHTML = mains
     .map((m) => {
       const qOpla = getCartQty(m.id, 'Ốp la');
-      const qChin = getCartQty(m.id, 'Chín kỹ');
+      const qChin = getCartQty(m.id, 'Chín');
       const hasAny = qOpla + qChin > 0;
       const thumbHtml = m.image ? `<img src="${escapeHtml(m.image)}" alt="${escapeHtml(m.name)}" class="menu-thumb" loading="lazy" />` : '';
       const badgeHtml = m.badge ? `<span class="bestseller-pill">${escapeHtml(m.badge)}</span>` : '';
@@ -1569,10 +1626,10 @@ function renderMenu() {
             </div>
 
             <div class="egg-variant-box ${qChin > 0 ? 'active' : ''}">
-              <span class="egg-label"><span class="egg-dot chinky"></span>Chín kỹ</span>
+              <span class="egg-label"><span class="egg-dot chinky"></span>Chín</span>
               <div class="stepper">
-                ${qChin > 0 ? `<button type="button" class="step-btn" data-cart-op="minus" data-item="${m.id}" data-egg="Chín kỹ" aria-label="Giảm ${m.name} chín kỹ">−</button><span class="step-val">${qChin}</span>` : ''}
-                <button type="button" class="step-btn plus" data-cart-op="plus" data-item="${m.id}" data-egg="Chín kỹ" aria-label="Thêm ${m.name} chín kỹ">+</button>
+                ${qChin > 0 ? `<button type="button" class="step-btn" data-cart-op="minus" data-item="${m.id}" data-egg="Chín" aria-label="Giảm ${m.name} chín">−</button><span class="step-val">${qChin}</span>` : ''}
+                <button type="button" class="step-btn plus" data-cart-op="plus" data-item="${m.id}" data-egg="Chín" aria-label="Thêm ${m.name} chín">+</button>
               </div>
             </div>
           </div>
@@ -1630,7 +1687,7 @@ function buildCartMarkup() {
     return `
       <div class="empty-state" style="padding:26px 12px;">
         <div class="empty-state-title">${activeBill ? `Chọn món gọi thêm cho ${escapeHtml(displayName)}` : 'Chưa chọn món nào'}</div>
-        <div class="empty-state-desc">Chạm dấu + ở các món Chảo (Ốp la / Chín kỹ) hoặc Bánh mì, Xíu mại để lên đơn.</div>
+        <div class="empty-state-desc">Chạm dấu + ở các món Chảo (Ốp la / Chín) hoặc món gọi thêm để lên đơn.</div>
       </div>
     `;
   }
@@ -1730,7 +1787,7 @@ async function submitOrder(mode, triggerBtn) {
     existingTableBill.items = [...(existingTableBill.items || []), ...tagged];
     existingTableBill.total = sumItems(existingTableBill.items);
     if (note) existingTableBill.note = existingTableBill.note ? `${existingTableBill.note} | Gọi thêm: ${note}` : `Gọi thêm: ${note}`;
-    existingTableBill.kitchenStatus = 'pending';
+    existingTableBill.kitchenStatus = 'cooking';
     targetBillId = existingTableBill.id;
     const addedSummary = itemsPayload.map((it) => `${it.qty}× ${it.name}${it.eggStyle ? ` (${it.eggStyle})` : ''}`).join(', ');
     logActivity(
@@ -1765,7 +1822,7 @@ async function submitOrder(mode, triggerBtn) {
       id: tempId, queueNo: maxQ + 1, date: state.today, createdAt: nowIso,
       tableId: state.selectedTableId || 'mang_ve', tableName,
       items: itemsPayload, note, total: sumItems(itemsPayload),
-      kitchenStatus: 'pending', paymentStatus: 'unpaid', paymentMethod: '',
+      kitchenStatus: 'cooking', paymentStatus: 'unpaid', paymentMethod: '',
       createdBy: state.role === 'admin' ? 'Quản lý' : state.activeShift?.staffName || 'Nhân viên',
       checkInAt: nowIso, checkOutAt: '', serviceDurationMin: null, updatedAt: nowIso
     };
@@ -2174,36 +2231,27 @@ function renderCheckoutModal(bill) {
  * ========================================================================== */
 function renderMarket() {
   const dateInput = document.getElementById('marketDateInput');
-  if (dateInput.value !== state.marketDate) dateInput.value = state.marketDate;
+  if (dateInput && dateInput.value !== state.marketDate) dateInput.value = state.marketDate;
 
   const dayItems = state.marketItems
     .filter((m) => m.date === state.marketDate)
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
-  const dayTotal = dayItems.reduce((s, m) => s + (Number(m.totalCost) || 0), 0);
-  const be = computeBreakEven(state.allBills, state.marketItems, state.today);
-
-  document.getElementById('marketTodayTotal').textContent = formatMoney(dayTotal);
-  document.getElementById('marketBreakEvenTarget').textContent = formatMoney(be.todayTarget);
-  document.getElementById('marketItemCount').textContent = `${dayItems.length} khoản`;
-
   const listEl = document.getElementById('marketItemList');
+  if (!listEl) return;
+
   if (!dayItems.length) {
-    listEl.innerHTML = `<div class="empty-state" style="padding:28px 12px;"><div class="empty-state-title">Chưa nhập khoản đi chợ ngày ${formatDateVN(state.marketDate)}</div><div class="empty-state-desc">Chọn nhanh nhà cung cấp quen để tự động tính Base hòa vốn ngày.</div></div>`;
+    listEl.innerHTML = `<div style="padding:10px 4px;font-size:0.78rem;color:var(--text-tertiary);">Chưa nhập chi phí / mốc hòa vốn ngày ${formatDateVN(state.marketDate)}.</div>`;
     return;
   }
 
   listEl.innerHTML = dayItems
     .map(
       (m) => `
-      <div class="card market-item-row">
+      <div class="card market-item-row" style="padding:9px 12px;">
         <div>
-          <div class="market-item-name">${escapeHtml(m.itemName)}</div>
-          <div class="market-item-meta">
-            <span class="mono">${m.qty} ${escapeHtml(m.unit)}</span>
-            ${m.unitPrice ? ` · <span class="mono">${formatMoney(m.unitPrice)}/${escapeHtml(m.unit)}</span>` : ''}
-            ${m.note ? ` · ${escapeHtml(m.note)}` : ''}
-          </div>
+          <div class="market-item-name" style="font-size:0.84rem;">${escapeHtml(m.itemName)}</div>
+          ${m.note ? `<div class="market-item-meta">${escapeHtml(m.note)}</div>` : ''}
         </div>
         <div class="market-item-right">
           <span class="market-item-cost">${formatMoney(m.totalCost)}</span>
@@ -2221,6 +2269,7 @@ function renderMarket() {
  * VIEW 4: HÒA VỐN & THỐNG KÊ + DONUT RING + AI PANS + TIMELINE (ADMIN)
  * ========================================================================== */
 function renderAnalytics() {
+  renderMarket();
   const be = computeBreakEven(state.allBills, state.marketItems, state.today);
   state.breakeven = be;
 
@@ -2378,7 +2427,7 @@ function renderAnalytics() {
       itemStats[it.itemId].qty += qty;
       itemStats[it.itemId].rev += rev;
       if (it.eggStyle === 'Ốp la') eggOpla += qty;
-      else if (it.eggStyle === 'Chín kỹ') eggChin += qty;
+      else if (it.eggStyle === 'Chín' || it.eggStyle === 'Chín kỹ') eggChin += qty;
     });
   });
 
@@ -2469,7 +2518,7 @@ function renderAnalytics() {
       </div>
       <div class="stat-item-row">
         <div class="stat-item-head">
-          <span class="stat-item-name" style="display:flex;align-items:center;gap:6px;"><span class="egg-dot chinky"></span>Trứng Chín kỹ</span>
+          <span class="stat-item-name" style="display:flex;align-items:center;gap:6px;"><span class="egg-dot chinky"></span>Trứng Chín</span>
           <span class="mono" style="font-weight:700;">${eggChin} chảo (${chinPct}%)</span>
         </div>
         <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${chinPct}%;background:#4263ec;"></div></div>
@@ -2682,6 +2731,7 @@ function renderAll(isSilentPoll = false) {
   document.getElementById('sidebarShopName').textContent = name;
   const crumbShop = document.getElementById('crumbShop');
   if (crumbShop) crumbShop.textContent = name;
+  renderSolarLunarBadges();
   if (!isSilentPoll) updateHeaderBreadcrumb(true);
 
   renderTables();
@@ -2690,7 +2740,9 @@ function renderAll(isSilentPoll = false) {
   renderCartPanels();
   renderBills();
 
-  if (state.activeView === 'market') renderMarket();
+  if (state.activeView === 'bills' && !isSilentPoll) {
+    loadCaMauWeather(document.getElementById('billsWeatherCard'));
+  }
   if (state.activeView === 'analytics') renderAnalytics();
   if (state.activeView === 'logs') renderLogs();
   if (state.activeView === 'settings' && !isSilentPoll) renderSettings();
@@ -2906,6 +2958,12 @@ function bindEvents() {
       return;
     }
 
+    const delBillBtn = e.target.closest('[data-delete-bill]');
+    if (delBillBtn) {
+      deleteActiveBill(delBillBtn.dataset.deleteBill);
+      return;
+    }
+
     const delMktBtn = e.target.closest('[data-del-market]');
     if (delMktBtn) {
       try {
@@ -2914,90 +2972,72 @@ function bindEvents() {
         await api.deleteMarketItem(delId);
         logActivity(
           'market',
-          'Xóa khoản đi chợ',
+          'Xóa mốc chi phí hòa vốn',
           target ? `${target.itemName} · ${formatMoney(target.totalCost)} (${formatDateVN(target.date)})` : `ID ${delId}`
         );
         await loadData(true);
-        renderMarket();
-        showToast('Đã xóa khoản đi chợ');
+        renderAnalytics();
+        showToast('Đã xóa khoản chi phí');
       } catch (err) {
         showToast(`Lỗi xóa: ${err.message}`);
       }
     }
   });
 
-  // Mobile bill filter
-  document.querySelectorAll('#billStatusFilter [data-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.billFilter = btn.dataset.filter;
-      document.querySelectorAll('#billStatusFilter [data-filter]').forEach((b) => b.classList.toggle('active', b === btn));
-      renderBills();
-    });
-  });
-
-  // Market form
-  document.getElementById('marketDateInput').addEventListener('change', (e) => {
-    state.marketDate = e.target.value || state.today;
-    renderMarket();
-  });
-
-  document.querySelectorAll('#marketQuickChips .chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      document.getElementById('mktName').value = chip.dataset.name;
-      document.getElementById('mktUnit').value = chip.dataset.unit;
-      document.getElementById('mktTotalCost').focus();
-    });
-  });
-
-  const mktQty = document.getElementById('mktQty');
-  const mktUnitPrice = document.getElementById('mktUnitPrice');
-  const mktTotalCost = document.getElementById('mktTotalCost');
-  const recalcMarketCost = () => {
-    const q = Number(mktQty.value) || 0, up = Number(mktUnitPrice.value) || 0;
-    if (q > 0 && up > 0) mktTotalCost.value = Math.round(q * up);
-  };
-  mktQty.addEventListener('input', recalcMarketCost);
-  mktUnitPrice.addEventListener('input', recalcMarketCost);
-
-  document.getElementById('marketForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('btnAddMarket');
-    btn.classList.add('is-loading');
-    try {
-      const qty = Number(mktQty.value) || 1;
-      const unitPrice = Number(mktUnitPrice.value) || 0;
-      const totalCost = Number(mktTotalCost.value) || Math.round(qty * unitPrice);
-      if (totalCost <= 0) { showToast('Vui lòng nhập thành tiền lớn hơn 0'); return; }
-
-      const itemName = document.getElementById('mktName').value.trim();
-      const unit = document.getElementById('mktUnit').value.trim() || 'lô';
-      await api.addMarketItem({
-        date: state.marketDate,
-        itemName,
-        qty,
-        unit,
-        unitPrice,
-        totalCost,
-        note: document.getElementById('mktNote').value.trim()
-      });
-
-      logActivity(
-        'market',
-        'Thêm khoản đi chợ',
-        `${itemName} · ${qty} ${unit} · ${formatMoney(totalCost)} (${formatDateVN(state.marketDate)})`
-      );
-      e.target.reset();
-      mktQty.value = '1';
-      document.getElementById('mktUnit').value = 'lô';
-      await loadData(true);
+  // Manual daily Break-even cost form (inside Analytics)
+  const mktDateEl = document.getElementById('marketDateInput');
+  if (mktDateEl) {
+    mktDateEl.addEventListener('change', (e) => {
+      state.marketDate = e.target.value || state.today;
       renderMarket();
-      showToast(`Đã lưu đi chợ: ${formatMoney(totalCost)}`);
-    } catch (err) {
-      showToast(`Lỗi lưu đi chợ: ${err.message}`);
-    } finally {
-      btn.classList.remove('is-loading');
-    }
-  });
+    });
+  }
+
+  const beCostInput = document.getElementById('beManualCostInput');
+  if (beCostInput) {
+    beCostInput.addEventListener('input', () => {
+      const digits = String(beCostInput.value || '').replace(/\D/g, '');
+      beCostInput.value = digits ? String(Number(digits)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    });
+  }
+
+  const manualBeForm = document.getElementById('manualBreakevenForm');
+  if (manualBeForm) {
+    manualBeForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnAddManualBreakeven');
+      const rawDigits = String(beCostInput?.value || '').replace(/\D/g, '');
+      const totalCost = rawDigits ? Number(rawDigits) : 0;
+      if (totalCost <= 0) {
+        showToast('Vui lòng nhập số tiền lớn hơn 0');
+        return;
+      }
+      const note = document.getElementById('beManualNoteInput')?.value.trim() || '';
+      const itemName = note || `Chi phí ngày ${formatDateVN(state.marketDate)}`;
+
+      btn?.classList.add('is-loading');
+      try {
+        await api.addMarketItem({
+          date: state.marketDate,
+          itemName,
+          qty: 1,
+          unit: 'ngày',
+          unitPrice: totalCost,
+          totalCost,
+          note
+        });
+        logActivity('market', 'Nhập mốc hòa vốn ngày', `${itemName} · ${formatMoney(totalCost)} (${formatDateVN(state.marketDate)})`);
+        manualBeForm.reset();
+        await loadData(true);
+        renderAnalytics();
+        showToast(`Đã lưu chi phí ngày: ${formatMoney(totalCost)}`);
+      } catch (err) {
+        showToast(`Lỗi lưu mốc hòa vốn: ${err.message}`);
+      } finally {
+        btn?.classList.remove('is-loading');
+      }
+    });
+  }
 
   // Analytics range tabs
   document.querySelectorAll('#statsRangeTabs [data-range]').forEach((btn) => {

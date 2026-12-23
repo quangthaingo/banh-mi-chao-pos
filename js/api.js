@@ -156,6 +156,36 @@ function createInitialDemoDB() {
       active: true
     },
     {
+      id: 'chao_2_trung',
+      name: 'Chảo 2 trứng không',
+      category: 'main',
+      price: 25000,
+      description: '2 Trứng, Salad dầu giấm, 1 Bánh mì',
+      badge: '',
+      image: '',
+      active: true
+    },
+    {
+      id: 'chao_trung_xuc_xich',
+      name: 'Chảo trứng xúc xích',
+      category: 'main',
+      price: 25000,
+      description: 'Trứng, Xúc xích, Salad dầu giấm, 1 Bánh mì',
+      badge: '',
+      image: '',
+      active: true
+    },
+    {
+      id: 'chao_trung_xiu_mai',
+      name: 'Chảo trứng xíu mại',
+      category: 'main',
+      price: 33000,
+      description: 'Trứng, Xíu mại, Salad dầu giấm, 1 Bánh mì',
+      badge: '',
+      image: '',
+      active: true
+    },
+    {
       id: 'banh_mi_them',
       name: 'Bánh mì thêm',
       category: 'addon',
@@ -171,6 +201,46 @@ function createInitialDemoDB() {
       category: 'addon',
       price: 7000,
       description: 'Viên xíu mại sốt cà chua',
+      badge: '',
+      image: '',
+      active: true
+    },
+    {
+      id: 'trung_them',
+      name: 'Trứng thêm',
+      category: 'addon',
+      price: 5000,
+      description: 'Thêm 1 trứng',
+      badge: '',
+      image: '',
+      active: true
+    },
+    {
+      id: 'xuc_xich_them',
+      name: 'Xúc xích thêm',
+      category: 'addon',
+      price: 5000,
+      description: 'Thêm xúc xích',
+      badge: '',
+      image: '',
+      active: true
+    },
+    {
+      id: 'cha_lua_them',
+      name: 'Chả lụa thêm',
+      category: 'addon',
+      price: 5000,
+      description: 'Thêm chả lụa',
+      badge: '',
+      image: '',
+      active: true
+    },
+    {
+      id: 'pate_them',
+      name: 'Pate thêm',
+      category: 'addon',
+      price: 5000,
+      description: 'Thêm pate béo mịn',
       badge: '',
       image: '',
       active: true
@@ -652,7 +722,7 @@ export const api = {
       bill.note = bill.note ? `${bill.note} | Gọi thêm: ${extraNote}` : `Gọi thêm: ${extraNote}`;
     }
     // Bật lại trạng thái pending để bếp nhận biết có món gọi thêm
-    bill.kitchenStatus = 'pending';
+    bill.kitchenStatus = 'cooking';
     bill.updatedAt = nowIso;
     saveDemoDB(db);
     return { ok: true, bill };
@@ -667,6 +737,17 @@ export const api = {
     bill.updatedAt = new Date().toISOString();
     saveDemoDB(db);
     return { ok: true, id, kitchenStatus };
+  },
+
+  async cancelBill(id) {
+    if (this.isLive()) return this._postLive('cancelBill', { id });
+    const db = loadDemoDB();
+    const bill = db.bills.find((b) => b.id === id);
+    if (!bill) throw new Error('Không tìm thấy bill');
+    bill.kitchenStatus = 'cancelled';
+    bill.updatedAt = new Date().toISOString();
+    saveDemoDB(db);
+    return { ok: true, id, kitchenStatus: 'cancelled' };
   },
 
   async payBill(id, paymentMethod) {

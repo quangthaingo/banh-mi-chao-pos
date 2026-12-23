@@ -42,7 +42,22 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-23 — Thêm dấu chấm (`.`) phân tách hàng nghìn cho Bảng giá Menu
+### 2026-12-23 — Nâng cấp toàn diện 7 hạng mục vận hành Ốp La Chảo 27
+1. **Quản lý đơn hàng (`js/u255-kanban.js`, `css/u255-kanban.css`, `js/app.js`, `js/api.js`):**
+   - Bỏ hoàn toàn cột **Chờ nhận đơn** và nút tick **Nhận đơn**; giữ đúng 2 cột **`Đang phục vụ`** & **`Đã thanh toán`** (2 nút tab cố định trên di động). Đơn mới đi thẳng vào `Đang phục vụ`, xếp cố định theo thứ tự `#01 → #02 → #03 → #04`, không cho di chuyển.
+   - Bổ sung nút **`✕ Xóa`** (có xác nhận, dùng cho cả Nhân viên & Quản lý) trên thẻ đơn đang phục vụ và cửa sổ chi tiết bàn, đồng bộ `cancelBill` về Google Sheets và trả bàn trống.
+2. **Bỏ Sổ Đi Chợ, giữ nhập Điểm hòa vốn thủ công (`index.html`, `js/app.js`):**
+   - Gỡ menu **Sổ Đi Chợ** khỏi Sidebar và thanh điều hướng di động; tích hợp form **Nhập chi phí / Điểm hòa vốn ngày** (tự chèn dấu `.` hàng nghìn) trực tiếp trong thẻ Hòa vốn của trang *Hòa vốn & Thống kê*.
+3. **Lịch âm cạnh Lịch dương (`js/lunar.js`, `index.html`, `js/app.js`):**
+   - Tích hợp thuật toán Lịch âm Việt Nam UTC+7, hiển thị ngày Dương + Âm (tự nổi bật ngày Mùng 1 & Rằm) trên màn hình *Sơ đồ bàn* và *Tình trạng Bill*.
+4. **Bổ sung 7 món ăn mới (`js/api.js` + đồng bộ trực tiếp Google Sheet `Menu`):**
+   - 3 món chính: **Chảo 2 trứng không** (`25.000đ`), **Chảo trứng xúc xích** (`25.000đ`), **Chảo trứng xíu mại** (`33.000đ`).
+   - 4 món gọi thêm: **Trứng thêm**, **Xúc xích thêm**, **Chả lụa thêm**, **Pate thêm** (đồng giá `5.000đ`).
+5. **Độ chín trứng (`index.html`, `js/app.js`):** Chỉ giữ 2 lựa chọn **`Ốp la`** và **`Chín`** (bỏ `Chín kỹ`).
+6. **Ghi chú chữ lớn nổi bật (`css/u255-kanban.css`, `index.html`, `js/app.js`):** Phóng to ô nhập ghi chú (`1.02rem`, cao `48px`) và khung ghi chú `📝 Ghi chú` chữ đậm `0.96rem` nền vàng cam viền trái nổi bật trên thẻ đơn & chi tiết bàn.
+7. **Dự báo thời tiết P. Tân Thành, Cà Mau (`js/weather.js`, `css/weather.css`, `index.html`):** Hiển thị thẻ dự báo theo từng giờ kiểu iOS Weather (Open-Meteo, tọa độ `9.1768, 105.1524`, cache 15 phút) ngay phía trên 2 cột `Đang phục vụ` & `Đã thanh toán`.
+
+### 2026-12-23 (`dda2ba2`) — Thêm dấu chấm (`.`) phân tách hàng nghìn cho Bảng giá Menu
 - Ở mục **3. Bảng giá Menu** trong **Cài đặt** (`js/app.js`), chuyển ô nhập giá sang định dạng có dấu chấm phân tách hàng nghìn (VD: `38.000`, `33.000`, `28.000`, `8.000`, `15.000`), canh phải đậm dễ nhìn, tự động chèn dấu `.` khi gõ trên bàn phím số điện thoại (`inputmode="numeric"`) và tự tách số nguyên khi lưu về Google Sheets.
 
 ### 2026-12-23 (`5eabefd`) — Cập nhật mã QR MoMo mới (`assets/shop-qr-momo.jpg`)
