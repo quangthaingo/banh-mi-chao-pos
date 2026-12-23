@@ -14,7 +14,7 @@ import { createPinCodeInput } from './u406-pin.js';
 import { createExpandingSideRail } from './u040-rail.js';
 import { createHeaderBreadcrumb } from './u415-breadcrumb.js';
 import { formatSolarLunarVN } from './lunar.js';
-import { loadCaMauWeather } from './weather.js';
+import { loadCaMauWeather } from './weather.js?v=20261223e';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -65,7 +65,9 @@ const state = {
   receivedItemCounts: {},
   receivedSyncTimer: null,
   pollTimer: null,
-  shiftTimer: null
+  shiftTimer: null,
+  hasLoadedOnce: false,
+  animatedViews: new Set()
 };
 
 const VIEW_LABELS = {
@@ -663,6 +665,7 @@ async function loadData(silent = false) {
     if (api.isLive()) setSyncIndicator('live', 'Google Sheets');
     else setSyncIndicator('demo', 'Chế độ Demo');
 
+    state.hasLoadedOnce = true;
     renderAll(silent);
     updateShiftGateUI();
   } catch (err) {
@@ -1102,6 +1105,52 @@ function renderSolarLunarBadges() {
   });
 }
 
+function animateNumbersIn(viewSelector, viewKey) {
+  if (!state.hasLoadedOnce || state.animatedViews.has(viewKey)) return;
+  const root = document.querySelector(viewSelector);
+  if (!root || !root.classList.contains('active')) return;
+  state.animatedViews.add(viewKey);
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const targets = [];
+  const els = root.querySelectorAll(
+    '.metric-value, #beDiffHeadline, #beRevLabel, #beTargetLabel, #beCarryVal, #beMarketVal, #beBaseVal, #bePercentBadge, .waterfall-val, .log-kpi-val'
+  );
+  els.forEach((el) => {
+    const text = (el.textContent || '').trim();
+    const m = text.match(/^([+-]?)(\d[\d.,]*)(.*)$/);
+    if (!m) return;
+    const sign = m[1] || '';
+    const numStr = m[2].replace(/\./g, '').replace(/,/g, '');
+    const endVal = Number(numStr);
+    const suffix = m[3] || '';
+    if (!Number.isFinite(endVal) || endVal <= 0) return;
+    const useDot = m[2].includes('.') || endVal >= 1000;
+    targets.push({ el, sign, endVal, suffix, useDot });
+    el.textContent = `${sign}0${suffix}`;
+  });
+
+  if (!targets.length) return;
+  const duration = 700;
+  const start = performance.now();
+
+  function frame(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    targets.forEach((t) => {
+      if (!t.el.isConnected) return;
+      const val = Math.round(t.endVal * eased);
+      const formatted = t.useDot
+        ? String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+        : String(val);
+      t.el.textContent = `${t.sign}${formatted}${t.suffix}`;
+    });
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 function buildBreadcrumbTrail() {
   const shop = state.config.shop_name || 'Ốp La Chảo 27';
   const home = { label: shop, view: 'tables', ariaLabel: `Trang chủ — ${shop}` };
@@ -1167,14 +1216,23 @@ function switchView(viewName) {
 
   updateMobileCartBar();
 
-  if (viewName === 'tables') renderTables();
+  if (viewName === 'tables') {
+    renderTables();
+    animateNumbersIn('#view-tables', 'tables');
+  }
   if (viewName === 'order') { renderOrderTableChips(); renderMenu(); renderCartPanels(); }
   if (viewName === 'bills') {
     renderBills();
     loadCaMauWeather(document.getElementById('billsWeatherCard'));
   }
-  if (viewName === 'analytics') renderAnalytics();
-  if (viewName === 'logs') renderLogs();
+  if (viewName === 'analytics') {
+    renderAnalytics();
+    animateNumbersIn('#view-analytics', 'analytics');
+  }
+  if (viewName === 'logs') {
+    renderLogs();
+    animateNumbersIn('#view-logs', 'logs');
+  }
   if (viewName === 'settings') renderSettings();
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2746,6 +2804,10 @@ function renderAll(isSilentPoll = false) {
   if (state.activeView === 'analytics') renderAnalytics();
   if (state.activeView === 'logs') renderLogs();
   if (state.activeView === 'settings' && !isSilentPoll) renderSettings();
+
+  if (!isSilentPoll && ['tables', 'analytics', 'logs'].includes(state.activeView)) {
+    animateNumbersIn(`#view-${state.activeView}`, state.activeView);
+  }
 }
 
 function initTheme() {

@@ -1,4 +1,4 @@
-/* Cà Mau Hourly Weather Widget — iOS Weather Glass Strip Style */
+/* Cà Mau Interactive 7-Day + Hourly Weather Widget — iOS Weather Glass Style */
 
 .weather-card {
   position: relative;
@@ -22,12 +22,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  padding-bottom: 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .weather-summary {
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 600;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.96);
@@ -48,32 +48,123 @@
   white-space: nowrap;
 }
 
-.weather-hours {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+/* Clickable 7-Day Selector Strip */
+.weather-days {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  padding-top: 13px;
+  padding: 10px 0 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
-.weather-slot {
+.weather-days::-webkit-scrollbar {
+  display: none;
+}
+
+.weather-day-btn {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 3px;
+  min-width: 78px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.18s, border-color 0.18s, transform 0.16s;
+}
+
+.weather-day-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.weather-day-btn.is-active {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+.weather-day-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.weather-day-name {
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.weather-day-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.weather-day-ico {
+  width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+}
+
+.weather-day-ico svg {
+  width: 17px;
+  height: 17px;
+}
+
+.weather-day-range {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.92;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Hourly Forecast Strip (scrollable if > 7 slots) */
+.weather-hours {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding-top: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.weather-hours::-webkit-scrollbar {
+  display: none;
+}
+
+.weather-slot {
+  flex: 1 0 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
   text-align: center;
-  padding: 4px 2px;
+  padding: 7px 4px;
   border-radius: 12px;
 }
 
 .weather-slot.is-now {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .weather-hr {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.92);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .weather-ico {
@@ -92,13 +183,13 @@
   font-size: 0.68rem;
   font-weight: 700;
   color: #bae6fd;
-  margin-top: -5px;
+  margin-top: -4px;
   min-height: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 .weather-temp {
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 800;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
@@ -117,12 +208,17 @@
   }
 
   .weather-summary {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
 
-  .weather-hours {
-    gap: 2px;
-    padding-top: 10px;
+  .weather-day-btn {
+    min-width: 72px;
+    padding: 6px 8px;
+  }
+
+  .weather-slot {
+    flex: 0 0 54px;
+    padding: 6px 2px;
   }
 
   .weather-hr {

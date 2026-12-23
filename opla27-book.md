@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-23 — Đồng hồ đếm thời gian chờ `mm:ss` kế bên nút Xóa (`js/u255-kanban.js`, `css/u255-kanban.css`)
+### 2026-12-23 — Animation số liệu chạy từ `0` & Chọn 7 ngày xem thời tiết theo giờ (`js/app.js`, `js/weather.js`, `css/weather.css`)
+- **Hiệu ứng số liệu chạy từ `0` lên lần đầu truy cập (`js/app.js`):** Bổ sung [`animateNumbersIn`](file:///home/antigravity/banh-mi-chao-pos/js/app.js) chạy mượt (`700ms`, ease-out cubic) cho các thẻ KPI doanh thu, số bàn/đơn, điểm hòa vốn và lịch sử khi lần đầu mở từng trang (chỉ chạy 1 lần, không gây nhấp nháy khi đồng bộ nền 5 giây; tôn trọng `prefers-reduced-motion: reduce`).
+- **Thẻ thời tiết Cà Mau chọn ngày xem theo giờ (`js/weather.js`, `css/weather.css`):** Nâng cấp lên dự báo **7 ngày** (`Hôm nay`, `Ngày mai`, `T6` → `T3`); chạm vào bất kỳ ngày nào sẽ cập nhật ngay tóm tắt thời tiết và dải dự báo theo giờ (`06h → 17h`) của ngày đó, kèm hiệu ứng nhiệt độ chạy từ `0°` lên lần đầu mở.
+
+### 2026-12-23 (`2f9622a`) — Đồng hồ đếm thời gian chờ `mm:ss` kế bên nút Xóa (`js/u255-kanban.js`, `css/u255-kanban.css`)
 - Thêm ô đồng hồ đếm thời gian thực `mm:ss` (cập nhật mỗi giây, dùng `tabular-nums`) ngay bên cạnh nút **`✕ Xóa`** trên từng thẻ đơn **`Đang phục vụ`**, bắt đầu đếm từ lúc nhân viên lên đơn (`checkInAt` / `createdAt`).
 - Tự động đổi màu theo 4 mốc thời gian chờ của khách (hỗ trợ cả giao diện Sáng & Tối):
   - **Dưới 5 phút (`< 05:00`):** Xanh lá (`.is-green`)

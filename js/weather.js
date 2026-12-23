@@ -1,12 +1,15 @@
 /**
- * Hourly Weather Forecast Widget — Phường Tân Thành, tỉnh Cà Mau (Phường 5, TP. Cà Mau cũ)
+ * Interactive 7-Day + Hourly Weather Forecast Widget — Phường Tân Thành, tỉnh Cà Mau
+ * Click any day pill to view its hourly forecast (with smooth temperature count-up on first visit).
  * Powered by Open-Meteo (free, no API key required, CORS-enabled).
  */
 
 const CAMAU_LAT = 9.1768;
 const CAMAU_LON = 105.1524;
-const CACHE_KEY = 'bmc_pos_weather_camau_v1';
+const CACHE_KEY = 'bmc_pos_weather_camau_v2';
 const CACHE_TTL_MS = 15 * 60 * 1000;
+
+let weatherAnimatedOnce = false;
 
 function weatherInfoFromCode(code) {
   const c = Number(code);
@@ -36,64 +39,124 @@ function renderWeatherIcon(type) {
   return `<svg viewBox="0 0 28 28" fill="none"><path d="M7.5 20.5h13a4.2 4.2 0 0 0 .6-8.35A5.6 5.6 0 0 0 10.2 10.3a4.8 4.8 0 0 0-2.7 10.2Z" fill="#FFFFFF"/></svg>`;
 }
 
-function getVietnamHourKey() {
+function getVietnamNowParts() {
   const now = new Date();
   const vn = new Date(now.getTime() + (now.getTimezoneOffset() + 420) * 60000);
   const y = vn.getFullYear();
   const m = String(vn.getMonth() + 1).padStart(2, '0');
   const d = String(vn.getDate()).padStart(2, '0');
   const h = String(vn.getHours()).padStart(2, '0');
-  return `${y}-${m}-${d}T${h}:00`;
+  return { dateStr: `${y}-${m}-${d}`, hourKey: `${y}-${m}-${d}T${h}:00` };
 }
 
-function buildSlots(data) {
+function formatDayPillLabel(dateStr, idx) {
+  if (idx === 0) return 'Hôm nay';
+  if (idx === 1) return 'Ngày mai';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const dows = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  return `${dows[dt.getDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+function buildDayList(data) {
+  const dates = data?.daily?.time || [];
+  const codes = data?.daily?.weather_code || [];
+  const tMax = data?.daily?.temperature_2m_max || [];
+  const tMin = data?.daily?.temperature_2m_min || [];
+  const rainMax = data?.daily?.precipitation_probability_max || [];
+  const gustMax = data?.daily?.wind_gusts_10m_max || [];
+
+  return dates.slice(0, 7).map((dateStr, idx) => ({
+    idx,
+    dateStr,
+    label: formatDayPillLabel(dateStr, idx),
+    shortDate: dateStr.slice(8, 10) + '/' + dateStr.slice(5, 7),
+    info: weatherInfoFromCode(codes[idx]),
+    max: Math.round(Number(tMax[idx] ?? 0)),
+    min: Math.round(Number(tMin[idx] ?? 0)),
+    rain: Math.round(Number(rainMax[idx] ?? 0)),
+    gust: Math.round(Number(gustMax[idx] ?? 0))
+  }));
+}
+
+function buildHourlyForDay(data, dayObj) {
   const times = data?.hourly?.time || [];
   const temps = data?.hourly?.temperature_2m || [];
   const codes = data?.hourly?.weather_code || [];
   const rains = data?.hourly?.precipitation_probability || [];
   const gusts = data?.hourly?.wind_gusts_10m || [];
 
-  const curKey = getVietnamHourKey();
-  let startIdx = times.indexOf(curKey);
-  if (startIdx < 0) startIdx = 0;
+  const { dateStr: todayStr, hourKey } = getVietnamNowParts();
+  const isToday = dayObj.dateStr === todayStr;
 
   const slots = [];
-  let maxGust = Math.round(Number(data?.current?.wind_gusts_10m || 0));
+  let maxGust = isToday ? Math.round(Number(data?.current?.wind_gusts_10m || 0)) : dayObj.gust;
   let maxRain = 0;
   let rainHour = '';
 
-  for (let i = 0; i < 7; i++) {
-    const idx = startIdx + i;
-    if (idx >= times.length) break;
-    const tStr = times[idx] || '';
-    const hr = tStr.slice(11, 13);
-    const temp = Math.round(Number(i === 0 && data?.current?.temperature_2m != null ? data.current.temperature_2m : temps[idx]));
-    const code = i === 0 && data?.current?.weather_code != null ? data.current.weather_code : codes[idx];
-    const rain = Math.round(Number(rains[idx] || 0));
-    const gust = Math.round(Number(gusts[idx] || 0));
-    if (gust > maxGust) maxGust = gust;
-    if (rain > maxRain) {
-      maxRain = rain;
-      rainHour = `${hr}:00`;
+  if (isToday) {
+    let startIdx = times.indexOf(hourKey);
+    if (startIdx < 0) startIdx = 0;
+    for (let i = 0; i < 8; i++) {
+      const idx = startIdx + i;
+      if (idx >= times.length) break;
+      const hr = (times[idx] || '').slice(11, 13);
+      const temp = Math.round(Number(i === 0 && data?.current?.temperature_2m != null ? data.current.temperature_2m : temps[idx]));
+      const code = i === 0 && data?.current?.weather_code != null ? data.current.weather_code : codes[idx];
+      const rain = Math.round(Number(rains[idx] || 0));
+      const gust = Math.round(Number(gusts[idx] || 0));
+      if (gust > maxGust) maxGust = gust;
+      if (rain > maxRain) { maxRain = rain; rainHour = `${hr}:00`; }
+      slots.push({ isNow: i === 0, label: i === 0 ? 'Bây giờ' : `${hr}h`, temp, rain, info: weatherInfoFromCode(code) });
     }
-    slots.push({
-      isNow: i === 0,
-      label: i === 0 ? 'Bây giờ' : hr,
-      temp,
-      rain,
-      info: weatherInfoFromCode(code)
-    });
+  } else {
+    // Show key operating & daytime hours (06:00 -> 17:00) for selected future day
+    for (let idx = 0; idx < times.length; idx++) {
+      const tStr = times[idx] || '';
+      if (!tStr.startsWith(dayObj.dateStr)) continue;
+      const hrNum = Number(tStr.slice(11, 13));
+      if (hrNum < 6 || hrNum > 17) continue;
+      const hr = tStr.slice(11, 13);
+      const temp = Math.round(Number(temps[idx] ?? 0));
+      const rain = Math.round(Number(rains[idx] || 0));
+      const gust = Math.round(Number(gusts[idx] || 0));
+      if (gust > maxGust) maxGust = gust;
+      if (rain > maxRain) { maxRain = rain; rainHour = `${hr}:00`; }
+      slots.push({ isNow: hrNum === 6, label: `${hr}h`, temp, rain, info: weatherInfoFromCode(codes[idx]) });
+    }
   }
 
-  const nowInfo = slots[0]?.info || weatherInfoFromCode(data?.current?.weather_code);
-  const rainNote = maxRain >= 30 ? `Khả năng mưa ${maxRain}% lúc ${rainHour}. ` : '';
-  const summary = `${nowInfo.label}. ${rainNote}Gió giật tối đa khoảng ${maxGust || 12} km/h.`;
+  const headCondition = isToday ? (slots[0]?.info?.label || dayObj.info.label) : `${dayObj.label} (${dayObj.shortDate}): ${dayObj.info.label}`;
+  const rainNote = maxRain >= 25 ? `Khả năng mưa ${maxRain}% lúc ${rainHour}. ` : '';
+  const summary = `${headCondition}. ${rainNote}Gió giật tối đa khoảng ${maxGust || 12} km/h.`;
 
   return { slots, summary };
 }
 
-function renderCard(container, payload) {
-  const { slots, summary } = buildSlots(payload);
+function animateWeatherTemps(container) {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const els = container.querySelectorAll('.weather-temp[data-target-temp]');
+  const duration = 560;
+  const start = performance.now();
+
+  function frame(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    els.forEach((el) => {
+      const target = Number(el.dataset.targetTemp) || 0;
+      el.textContent = `${Math.round(target * eased)}°`;
+    });
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderCard(container, payload, selectedDayIdx = 0, animateTemps = false) {
+  const days = buildDayList(payload);
+  if (!days.length) return;
+  const safeIdx = Math.max(0, Math.min(days.length - 1, selectedDayIdx));
+  const activeDay = days[safeIdx];
+  const { slots, summary } = buildHourlyForDay(payload, activeDay);
   if (!slots.length) return;
 
   container.innerHTML = `
@@ -104,7 +167,24 @@ function renderCard(container, payload) {
         P. Tân Thành, Cà Mau
       </span>
     </div>
-    <div class="weather-hours">
+
+    <div class="weather-days" role="tablist" aria-label="Chọn ngày xem dự báo theo giờ">
+      ${days
+        .map(
+          (d) => `
+        <button type="button" class="weather-day-btn ${d.idx === safeIdx ? 'is-active' : ''}" data-weather-day="${d.idx}" role="tab" aria-selected="${d.idx === safeIdx}">
+          <span class="weather-day-name">${d.label}</span>
+          <span class="weather-day-meta">
+            <span class="weather-day-ico" aria-hidden="true">${renderWeatherIcon(d.info.icon)}</span>
+            <span class="weather-day-range">${d.min}°–${d.max}°</span>
+          </span>
+        </button>
+      `
+        )
+        .join('')}
+    </div>
+
+    <div class="weather-hours" aria-label="Dự báo theo giờ ${activeDay.label}">
       ${slots
         .map(
           (s) => `
@@ -112,25 +192,40 @@ function renderCard(container, payload) {
           <span class="weather-hr">${s.label}</span>
           <span class="weather-ico" aria-label="${s.info.label}">${renderWeatherIcon(s.info.icon)}</span>
           <span class="weather-rain">${s.rain >= 20 ? `${s.rain}%` : ''}</span>
-          <span class="weather-temp">${s.temp}°</span>
+          <span class="weather-temp" data-target-temp="${s.temp}">${animateTemps ? '0°' : `${s.temp}°`}</span>
         </div>
       `
         )
         .join('')}
     </div>
   `;
+
+  container.querySelectorAll('[data-weather-day]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextIdx = Number(btn.dataset.weatherDay) || 0;
+      container._selectedDayIdx = nextIdx;
+      renderCard(container, payload, nextIdx, false);
+    });
+  });
+
   container.hidden = false;
+  if (animateTemps) {
+    animateWeatherTemps(container);
+  }
 }
 
 export async function loadCaMauWeather(container) {
   if (!container) return;
+  const shouldAnimate = !weatherAnimatedOnce;
+  const selectedIdx = Number(container._selectedDayIdx) || 0;
 
   try {
     const cachedRaw = localStorage.getItem(CACHE_KEY);
     if (cachedRaw) {
       const cached = JSON.parse(cachedRaw);
       if (cached && cached.data && Date.now() - cached.savedAt < CACHE_TTL_MS) {
-        renderCard(container, cached.data);
+        weatherAnimatedOnce = true;
+        renderCard(container, cached.data, selectedIdx, shouldAnimate);
         return;
       }
     }
@@ -140,7 +235,8 @@ export async function loadCaMauWeather(container) {
     `https://api.open-meteo.com/v1/forecast?latitude=${CAMAU_LAT}&longitude=${CAMAU_LON}` +
     `&current=temperature_2m,weather_code,wind_gusts_10m` +
     `&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m` +
-    `&timezone=Asia%2FHo_Chi_Minh&forecast_days=2`;
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max` +
+    `&timezone=Asia%2FHo_Chi_Minh&forecast_days=7`;
 
   try {
     const res = await fetch(url);
@@ -149,7 +245,8 @@ export async function loadCaMauWeather(container) {
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
     } catch {}
-    renderCard(container, data);
+    weatherAnimatedOnce = true;
+    renderCard(container, data, selectedIdx, shouldAnimate);
   } catch {
     container.innerHTML = `
       <div class="weather-head" style="border-bottom:0;padding-bottom:0;">
