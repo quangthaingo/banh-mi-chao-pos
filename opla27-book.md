@@ -42,7 +42,12 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-24 — Sửa lỗi mất Log Nhân viên (giới hạn 50k ký tự ô Google Sheet & tự đồng bộ từ danh sách Bill)
+### 2026-12-24 — Siết chặt phiên làm việc Nhân viên (tối đa 6 tiếng · 06:00–12:00 · Bắt buộc "Vào Ca" mỗi ngày)
+- Giới hạn phiên làm việc tài khoản Nhân viên **tối đa 6 tiếng** (`STAFF_MAX_SESSION_MS`) trong đúng khung giờ **`06:00 – 12:00`** (`js/app.js`).
+- **Sau 12:00 tuyệt đối không thể thao tác:** Tự động đóng các hộp thoại đang mở, tự động Checkout và khóa màn hình yêu cầu đăng nhập lại vào ngày hôm sau lúc `06:00`; bổ sung chốt chặn `assertStaffShiftActive()` trên mọi thao tác (chọn món, gửi đơn, mở bàn, xóa đơn, thanh toán) và kiểm tra ngay khi mở lại màn hình điện thoại (`visibilitychange` / `focus`).
+- **Bắt buộc nhấn nút "Vào Ca" mỗi ngày mới:** Khi sang ngày mới (`shift.date !== today`), hệ thống tự hủy phiên hôm trước và yêu cầu nhân viên bấm **`Vào Ca`** lại.
+
+### 2026-12-24 (`9242db2`) — Sửa lỗi mất Log Nhân viên (giới hạn 50k ký tự ô Google Sheet & tự đồng bộ từ danh sách Bill)
 - Khắc phục nguyên nhân mất log nhân viên khi chạy nhiều đơn trong ngày: giới hạn kích thước `activity_logs_json` an toàn dưới **`42.000` ký tự** (`LOG_MAX_CHARS`, `LOG_MAX_ITEMS = 160`) để không vượt trần 50.000 ký tự/ô của Google Sheets (`js/app.js`).
 - Bổ sung cơ chế tự tổng hợp log **Tạo đơn mới** & **Thu tiền / Check-out** từ bảng `Bills` (`buildBillDerivedLogs`) khi thiết bị nhân viên chưa kịp ghi hoặc bị ghi đè cấu hình — đảm bảo **100% thao tác đơn hàng của Nhân viên & Quản lý (kể cả toàn bộ 50 bill hôm nay 24/12)** luôn hiển thị đầy đủ trong mục **Lịch sử (Log)**.
 

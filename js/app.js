@@ -268,11 +268,45 @@ function getOccupiedTableMap() {
 }
 
 /* ============================================================================
- * STAFF SHIFT GATE (06:00 - 12:00) & SCROLL-TO-READ CHECKLIST
+ * STAFF SHIFT GATE (06:00 - 12:00, TỐI ĐA 6 TIẾNG, BẮT BUỘC VÀO CA MỖI NGÀY)
  * ========================================================================== */
+const STAFF_MAX_SESSION_MS = 6 * 60 * 60 * 1000; // Phiên làm việc nhân viên tối đa 6 tiếng
+
+function isShiftExpired(shift) {
+  if (!shift || shift.checkedOut) return true;
+  // Qua ngày mới -> bắt buộc nhấn "Vào Ca" lại
+  if (shift.date !== getTodayStr(0)) return true;
+  // Quá 6 tiếng kể từ lúc bấm Vào Ca -> tự động hết phiên
+  const startMs = shift.checkInAt ? new Date(shift.checkInAt).getTime() : 0;
+  if (startMs && Number.isFinite(startMs) && Date.now() - startMs >= STAFF_MAX_SESSION_MS) return true;
+  // Ngoài khung giờ 06:00 - 12:00 (sau 12:00 tuyệt đối không thể thao tác)
+  if (isShiftEnforced() && !shift.demoBypass && !isWithinShiftHours()) return true;
+  return false;
+}
+
+function assertStaffShiftActive() {
+  if (state.role === 'admin') return true;
+  if (!state.activeShift || isShiftExpired(state.activeShift)) {
+    ['checkoutModal', 'tableDetailModal', 'cartModal', 'checklistModal'].forEach(closeModal);
+    if (state.activeShift) {
+      performStaffCheckout('auto_12h');
+    } else {
+      updateShiftGateUI();
+      showToast('Đã hết ca làm việc (06:00–12:00). Vui lòng đăng nhập lại vào ngày hôm sau lúc 06:00!', { duration: 5500 });
+    }
+    return false;
+  }
+  return true;
+}
+
 function loadSavedShift() {
   const saved = api.getSavedShift();
-  state.activeShift = saved && saved.date === getTodayStr(0) && !saved.checkedOut ? saved : null;
+  if (saved && !isShiftExpired(saved)) {
+    state.activeShift = saved;
+  } else {
+    state.activeShift = null;
+    if (saved) api.saveShiftLocal(null);
+  }
 }
 
 function updateShiftGateUI() {
@@ -300,8 +334,7 @@ function updateShiftGateUI() {
   }
 
   if (state.activeShift) {
-    const endMin = parseHHMM(endStr, 720);
-    if (isShiftEnforced() && !state.activeShift.demoBypass && getNowMinutes() >= endMin) {
+    if (isShiftExpired(state.activeShift)) {
       performStaffCheckout('auto_12h');
       return;
     }
@@ -318,18 +351,26 @@ function updateShiftGateUI() {
   const allowed = isWithinShiftHours();
   btnCheckIn.textContent = 'Vào Ca';
   if (allowed) {
-    statusPill.innerHTML = `<span class="badge badge-done">Sẵn sàng đăng nhập</span>`;
+    statusPill.innerHTML = `<span class="badge badge-done">Sẵn sàng vào ca (${startStr} – ${endStr})</span>`;
     btnCheckIn.disabled = false;
     bypassWrap.style.display = 'none';
   } else {
     const remainSec = getSecondsUntilNextShiftStart(startStr);
-    statusPill.innerHTML = `<span class="badge badge-danger">Đăng nhập lại sau ${formatCountdownVN(remainSec)}</span>`;
+    const isAfterNoon = getNowMinutes() >= parseHHMM(endStr, 720);
+    statusPill.innerHTML = `<span class="badge badge-danger">${
+      isAfterNoon ? `Hết ca hôm nay · Mở lại ngày mai sau ${formatCountdownVN(remainSec)}` : `Đăng nhập lại sau ${formatCountdownVN(remainSec)}`
+    }</span>`;
     btnCheckIn.disabled = true;
-    bypassWrap.style.display = !api.isLive() ? 'block' : 'none';
+    bypassWrap.style.display = 'none';
   }
 }
 
 async function beginStaffCheckIn(demoBypass = false) {
+  if (isShiftEnforced() && !isWithinShiftHours()) {
+    updateShiftGateUI();
+    showToast('Ngoài khung giờ ca (06:00–12:00). Vui lòng đăng nhập lại vào ngày hôm sau lúc 06:00!', { duration: 5500 });
+    return;
+  }
   const staffName = (document.getElementById('staffNameInput').value || '').trim() || 'Nhân viên phục vụ';
   state.activeShift = {
     shiftId: 'SH-' + Date.now(),
@@ -337,7 +378,7 @@ async function beginStaffCheckIn(demoBypass = false) {
     staffName,
     checkInAt: new Date().toISOString(),
     checklistAckAt: '',
-    demoBypass: Boolean(demoBypass),
+    demoBypass: false,
     checkedOut: false
   };
   document.getElementById('shiftGateModal').classList.remove('open');
@@ -361,11 +402,11 @@ async function performStaffCheckout(type = 'manual') {
     } catch (e) {}
   }
 
-  closeModal('checklistModal');
+  ['checkoutModal', 'tableDetailModal', 'cartModal', 'checklistModal'].forEach(closeModal);
   updateShiftGateUI();
 
   if (type === 'auto_12h') {
-    showToast(`Đã đến ${normalizeHHMM(state.config.shift_end, '12:00')} — Hệ thống đã tự động Checkout kết thúc ca bán!`, { duration: 6000 });
+    showToast(`Đã hết ca làm việc (${normalizeHHMM(state.config.shift_start, '06:00')}–${normalizeHHMM(state.config.shift_end, '12:00')}) — Vui lòng đăng nhập lại vào ngày hôm sau!`, { duration: 6000 });
   } else {
     showToast('Đã Checkout kết thúc ca bán. Cảm ơn bạn!');
   }
@@ -632,6 +673,10 @@ async function acknowledgeChecklist() {
 function startShiftClockLoop() {
   if (state.shiftTimer) clearInterval(state.shiftTimer);
   state.shiftTimer = setInterval(updateShiftGateUI, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updateShiftGateUI();
+  });
+  window.addEventListener('focus', () => updateShiftGateUI());
 }
 
 /* ============================================================================
@@ -1507,6 +1552,7 @@ function handleTableTileClick(tableId) {
 }
 
 function openTableDetailModal(tableInfo, bill) {
+  if (!assertStaffShiftActive()) return;
   const st = statusMeta(bill.kitchenStatus);
   const items = bill.items || [];
   const receivedCnt = getReceivedItemCount(bill);
@@ -1586,6 +1632,7 @@ function openTableDetailModal(tableInfo, bill) {
 }
 
 function deleteActiveBill(billId) {
+  if (!assertStaffShiftActive()) return;
   const bill = state.bills.find((b) => b.id === billId);
   if (!bill || bill.paymentStatus === 'paid') return;
 
@@ -1682,6 +1729,7 @@ function getCartQty(itemId, eggStyle = '') {
 }
 
 function changeCartItem(itemId, eggStyle, delta) {
+  if (!assertStaffShiftActive()) return;
   const menuItem = state.menu.find((m) => m.id === itemId);
   if (!menuItem) return;
   const key = getCartKey(itemId, eggStyle);
@@ -1895,6 +1943,7 @@ function updateMobileCartBar() {
 }
 
 async function submitOrder(mode, triggerBtn) {
+  if (!assertStaffShiftActive()) return;
   if (!state.cart.length) return;
 
   const itemsPayload = state.cart.map((c) => ({
@@ -2165,6 +2214,7 @@ async function handleBillStatusChange(billId, nextStatus) {
  * CHECKOUT & ONLINE BILL MODAL
  * ========================================================================== */
 function openCheckoutModal(billId) {
+  if (!assertStaffShiftActive()) return;
   const bill = state.bills.find((b) => b.id === billId) || state.allBills.find((b) => b.id === billId);
   if (!bill) return;
 
