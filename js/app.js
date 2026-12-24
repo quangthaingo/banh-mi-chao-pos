@@ -788,7 +788,8 @@ function detectAndNotifyNewOrders(bills) {
  * ACTIVITY LOG ENGINE (SYNCED VIA GOOGLE SHEETS CONFIG + LOCALSTORAGE)
  * ========================================================================== */
 const LOG_STORAGE_KEY = 'bmc_pos_logs_v1';
-const LOG_MAX_ITEMS = 220;
+const LOG_MAX_ITEMS = 160;
+const LOG_MAX_CHARS = 42000; // Dưới giới hạn 50.000 ký tự / ô của Google Sheets
 
 const LOG_TYPE_META = {
   order:    { label: 'Order',      icon: '✎' },
@@ -812,7 +813,8 @@ function loadLocalLogs() {
 
 function saveLocalLogs(list) {
   try {
-    localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify((list || []).slice(0, LOG_MAX_ITEMS)));
+    const persistable = (list || []).filter((x) => x && !String(x.id || '').startsWith('AUTO-'));
+    localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(persistable.slice(0, LOG_MAX_ITEMS)));
   } catch (e) {}
 }
 
@@ -827,6 +829,71 @@ function dedupeAndSortLogs(lists) {
   return Array.from(byId.values())
     .sort((a, b) => String(b.ts).localeCompare(String(a.ts)))
     .slice(0, LOG_MAX_ITEMS);
+}
+
+function serializeLogsSafely(list) {
+  const clean = (list || []).filter((x) => x && !String(x.id || '').startsWith('AUTO-')).slice(0, LOG_MAX_ITEMS);
+  while (clean.length > 1) {
+    const json = JSON.stringify(clean);
+    if (json.length <= LOG_MAX_CHARS) return json;
+    clean.pop();
+  }
+  return JSON.stringify(clean);
+}
+
+function buildBillDerivedLogs(bills, existingLogs) {
+  const explicitKeys = new Set();
+  (existingLogs || []).forEach((l) => {
+    if (!l || String(l.id || '').startsWith('AUTO-')) return;
+    const m = String(l.detail || '').match(/Bill #(\d+)/i);
+    if (m && l.date) {
+      explicitKeys.add(`${l.date}|${Number(m[1])}|${l.type}`);
+    }
+  });
+
+  const derived = [];
+  (bills || []).forEach((b) => {
+    if (!b || !b.id || !b.date) return;
+    const actor = b.createdBy || 'Nhân viên phục vụ';
+    const isAdminActor = /quản lý|admin/i.test(actor);
+    const role = isAdminActor ? 'admin' : 'staff';
+    const qNo = Number(b.queueNo) || 0;
+    const qPad = String(qNo).padStart(2, '0');
+    const itemsSummary = (b.items || [])
+      .map((it) => `${it.qty}× ${it.name}${it.eggStyle ? ` (${it.eggStyle})` : ''}`)
+      .join(', ');
+
+    const orderKey = `${b.date}|${qNo}|order`;
+    if (!explicitKeys.has(orderKey) && (b.createdAt || b.checkInAt)) {
+      derived.push({
+        id: `AUTO-ORD-${b.id}`,
+        ts: b.createdAt || b.checkInAt,
+        date: b.date,
+        role,
+        actor,
+        type: 'order',
+        action: b.kitchenStatus === 'cancelled' ? 'Đơn đã hủy' : 'Tạo đơn mới',
+        detail: `${b.tableName || 'Bàn'} · Bill #${qPad}${itemsSummary ? ` · ${itemsSummary}` : ''} · ${formatMoney(b.total)}`.slice(0, 180)
+      });
+    }
+
+    const payKey = `${b.date}|${qNo}|payment`;
+    if (b.paymentStatus === 'paid' && !explicitKeys.has(payKey) && (b.checkOutAt || b.updatedAt || b.createdAt)) {
+      const methodLabel = b.paymentMethod === 'qr' ? 'Chuyển khoản QR' : 'Tiền mặt';
+      derived.push({
+        id: `AUTO-PAY-${b.id}`,
+        ts: b.checkOutAt || b.updatedAt || b.createdAt,
+        date: b.date,
+        role,
+        actor,
+        type: 'payment',
+        action: 'Thu tiền & Check-out',
+        detail: `${b.tableName || 'Bàn'} · Bill #${qPad} · ${formatMoney(b.total)} · ${methodLabel}${b.serviceDurationMin ? ` · Phục vụ ${b.serviceDurationMin} phút` : ''}`.slice(0, 180)
+      });
+    }
+  });
+
+  return derived;
 }
 
 function mergeLogsFromServer(rawJson) {
@@ -846,7 +913,7 @@ function scheduleLogSync() {
   if (state.logSyncTimer) clearTimeout(state.logSyncTimer);
   state.logSyncTimer = setTimeout(() => {
     state.logSyncTimer = null;
-    const payloadJson = JSON.stringify(state.logs.slice(0, LOG_MAX_ITEMS));
+    const payloadJson = serializeLogsSafely(state.logs);
     if (state.config) state.config.activity_logs_json = payloadJson;
     queueWrite(
       () => api.updateConfig({ activity_logs_json: payloadJson }),
@@ -875,10 +942,19 @@ function logActivity(type, action, detail = '', override = {}) {
   scheduleLogSync();
 }
 
+function getAllCombinedLogs() {
+  const derived = buildBillDerivedLogs(state.allBills || state.bills, state.logs);
+  const byId = new Map();
+  [...state.logs, ...derived].forEach((item) => {
+    if (item && item.id && item.ts) byId.set(item.id, item);
+  });
+  return Array.from(byId.values()).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+}
+
 function getFilteredLogs() {
   const q = (state.logSearch || '').trim().toLowerCase();
   const targetDate = state.logDateMode === 'today' ? state.today : state.logDateMode === 'pick' ? state.logDateValue : '';
-  return state.logs.filter((item) => {
+  return getAllCombinedLogs().filter((item) => {
     if (state.logFilterRole !== 'all' && item.role !== state.logFilterRole) return false;
     if (state.logFilterType !== 'all' && item.type !== state.logFilterType) return false;
     if (targetDate && item.date !== targetDate) return false;

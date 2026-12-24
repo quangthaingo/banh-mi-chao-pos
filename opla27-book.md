@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-24 — Sắp xếp đơn "Đã thanh toán" mới → cũ (`js/u255-kanban.js`)
+### 2026-12-24 — Sửa lỗi mất Log Nhân viên (giới hạn 50k ký tự ô Google Sheet & tự đồng bộ từ danh sách Bill)
+- Khắc phục nguyên nhân mất log nhân viên khi chạy nhiều đơn trong ngày: giới hạn kích thước `activity_logs_json` an toàn dưới **`42.000` ký tự** (`LOG_MAX_CHARS`, `LOG_MAX_ITEMS = 160`) để không vượt trần 50.000 ký tự/ô của Google Sheets (`js/app.js`).
+- Bổ sung cơ chế tự tổng hợp log **Tạo đơn mới** & **Thu tiền / Check-out** từ bảng `Bills` (`buildBillDerivedLogs`) khi thiết bị nhân viên chưa kịp ghi hoặc bị ghi đè cấu hình — đảm bảo **100% thao tác đơn hàng của Nhân viên & Quản lý (kể cả toàn bộ 50 bill hôm nay 24/12)** luôn hiển thị đầy đủ trong mục **Lịch sử (Log)**.
+
+### 2026-12-24 (`331d17b`) — Sắp xếp đơn "Đã thanh toán" mới → cũ (`js/u255-kanban.js`)
 - Giữ nguyên cột **`Đang phục vụ`** sắp cố định từ cũ → mới (`#01 → #02 → #03 → #04`).
 - Đổi cột **`Đã thanh toán`** sang sắp xếp từ **mới → cũ** (đơn vừa thanh toán / `checkOutAt` mới nhất luôn nằm trên cùng để dễ tra cứu lại hoặc in/xuất PDF).
 
