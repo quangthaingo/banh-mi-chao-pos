@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-23 — Cố định chiều cao cột Tình trạng Bill & Cuộn nội bộ (`js/u255-kanban.js`, `css/u255-kanban.css`)
+### 2026-12-24 — Sắp xếp đơn "Đã thanh toán" mới → cũ (`js/u255-kanban.js`)
+- Giữ nguyên cột **`Đang phục vụ`** sắp cố định từ cũ → mới (`#01 → #02 → #03 → #04`).
+- Đổi cột **`Đã thanh toán`** sang sắp xếp từ **mới → cũ** (đơn vừa thanh toán / `checkOutAt` mới nhất luôn nằm trên cùng để dễ tra cứu lại hoặc in/xuất PDF).
+
+### 2026-12-23 (`1a457a5`) — Cố định chiều cao cột Tình trạng Bill & Cuộn nội bộ (`js/u255-kanban.js`, `css/u255-kanban.css`)
 - Cố định chiều cao khung mỗi cột **`Đang phục vụ`** & **`Đã thanh toán`** theo chiều cao màn hình (`clamp(380px, calc(100dvh - 300px), 680px)` trên máy tính bảng/desktop và `clamp(340px, calc(100dvh - 280px), 620px)` trên điện thoại).
 - Ghim cố định tiêu đề cột + số lượng đơn phía trên; khi có nhiều đơn chỉ cuộn mượt bên trong danh sách `.u255-list` (`overscroll-behavior-y: contain`) và **tự giữ nguyên vị trí đang cuộn (`scrollTop`)** mỗi lần đồng bộ nền 5 giây.
 

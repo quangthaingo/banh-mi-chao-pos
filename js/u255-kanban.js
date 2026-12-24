@@ -146,13 +146,28 @@ export function createBillKanban(rootEl) {
     const timeAgoVN = opts.timeAgoVN || (() => '');
     const nowMs = Date.now();
 
-    // Strictly sort ascending by queue number (1, 2, 3, 4...) — fixed order, no moving
-    const sorted = [...(bills || [])].sort((a, b) => {
-      const qa = Number(a.queueNo) || 0;
-      const qb = Number(b.queueNo) || 0;
-      if (qa !== qb) return qa - qb;
-      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
-    });
+    const list = bills || [];
+    // Đang phục vụ: sắp cố định cũ -> mới theo số thứ tự (1, 2, 3, 4...)
+    const unpaidSorted = list
+      .filter((b) => b.paymentStatus !== 'paid')
+      .sort((a, b) => {
+        const qa = Number(a.queueNo) || 0;
+        const qb = Number(b.queueNo) || 0;
+        if (qa !== qb) return qa - qb;
+        return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+      });
+
+    // Đã thanh toán: sắp mới -> cũ (đơn vừa thanh toán lên trên cùng)
+    const paidSorted = list
+      .filter((b) => b.paymentStatus === 'paid')
+      .sort((a, b) => {
+        const ta = parseStartMs(a.checkOutAt || a.updatedAt || a.createdAt);
+        const tb = parseStartMs(b.checkOutAt || b.updatedAt || b.createdAt);
+        if (tb !== ta) return tb - ta;
+        return (Number(b.queueNo) || 0) - (Number(a.queueNo) || 0);
+      });
+
+    const sorted = [...unpaidSorted, ...paidSorted];
 
     sorted.forEach((bill) => {
       const isPaid = bill.paymentStatus === 'paid';
