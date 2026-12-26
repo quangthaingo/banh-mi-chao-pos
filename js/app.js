@@ -714,11 +714,28 @@ async function loadData(silent = false) {
     mergeLogsFromServer(state.config.activity_logs_json);
     mergeReceivedCountsFromServer(state.config.received_items_json);
 
+    const nextFp = [
+      state.today,
+      state.bills.map((b) => `${b.id}:${b.kitchenStatus}:${b.paymentStatus}:${b.total}:${(b.items || []).length}:${b.updatedAt || ''}`).join('|'),
+      state.allBills.length,
+      state.marketItems.length,
+      state.marketItems.reduce((s, m) => s + (Number(m.totalCost) || 0), 0),
+      state.menu.length,
+      state.menu.reduce((s, m) => s + (Number(m.price) || 0), 0),
+      state.config.shop_name || '',
+      String(state.config.activity_logs_json || '').length
+    ].join('#');
+
+    const changed = nextFp !== state.lastSyncFingerprint;
+    state.lastSyncFingerprint = nextFp;
+
     if (api.isLive()) setSyncIndicator('live', 'Google Sheets');
     else setSyncIndicator('demo', 'Chế độ Demo');
 
     state.hasLoadedOnce = true;
-    renderAll(silent);
+    if (!silent || changed) {
+      renderAll(silent);
+    }
     updateShiftGateUI();
   } catch (err) {
     console.error(err);
@@ -2906,7 +2923,11 @@ function renderAll(isSilentPoll = false) {
   if (state.activeView === 'bills' && !isSilentPoll) {
     loadCaMauWeather(document.getElementById('billsWeatherCard'));
   }
-  if (state.activeView === 'analytics') renderAnalytics();
+  if (state.activeView === 'analytics') {
+    const anView = document.getElementById('view-analytics');
+    if (anView) anView.classList.toggle('no-chart-anim', isSilentPoll);
+    renderAnalytics();
+  }
   if (state.activeView === 'logs') renderLogs();
   if (state.activeView === 'settings' && !isSilentPoll) renderSettings();
 

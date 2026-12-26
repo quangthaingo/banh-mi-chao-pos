@@ -42,7 +42,11 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-26 — Nâng cấp trọn bộ 4 biểu đồ thống kê tương tác (`js/charts.js`, `css/charts.css`, `index.html`, `js/app.js`)
+### 2026-12-26 — Sửa lỗi Dashboard / Biểu đồ tự reload hiệu ứng động mỗi 5 giây (`js/app.js`, `css/charts.css`)
+- Bổ sung cơ chế so sánh dấu vân tay dữ liệu (`lastSyncFingerprint`) trong `loadData(true)`: khi đồng bộ nền mỗi 5 giây không có dữ liệu mới thay đổi từ Google Sheets, hệ thống **bỏ qua không vẽ lại DOM (`renderAll`)**, giúp Dashboard và 4 biểu đồ đứng yên mượt mà, không giật hay mất cột đang chọn.
+- Khi có dữ liệu mới về trong lúc đồng bộ nền, tự gắn `.no-chart-anim` lên `#view-analytics` để cập nhật số liệu êm ái không chạy lại hiệu ứng mọc cột từ `0`.
+
+### 2026-12-26 (`8f2e570`) — Nâng cấp trọn bộ 4 biểu đồ thống kê tương tác (`js/charts.js`, `css/charts.css`, `index.html`, `js/app.js`)
 - **1. Biểu đồ Khung giờ cao điểm / Doanh thu & Chi phí theo ngày (`#statTrendChart`):** Tự động hiện **khung giờ cao điểm (`06h–12h`)** khi chọn *Hôm nay / Hôm qua* và **cột ghép Doanh thu vs Chi phí theo ngày** khi chọn *7 ngày / Tất cả*; chạm cột nào hiện thẻ chi tiết ngay phía trên.
 - **2. Biểu đồ Cột đứng Món chính (`#statItemsBreakdown`):** Cột xếp từ cao xuống thấp kèm nút gạt **`Số phần` ↔ `Doanh thu`** và thẻ chi tiết tỷ trọng % khi chạm từng món.
 - **3. Biểu đồ Cột ngang Gọi thêm & Nước uống (`#statAddonsBreakdown`):** Phân màu **Cam** (Gọi thêm) & **Xanh dương** (Nước uống), tự gom toàn bộ món `0 phần` vào 1 dòng gọn ở đáy (`.hbar-zero-group`).

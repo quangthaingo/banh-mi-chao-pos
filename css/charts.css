@@ -459,6 +459,12 @@
   }
 }
 
+.no-chart-anim .vbar-fill,
+.no-chart-anim .gbar-bar,
+.no-chart-anim .hbar-fill {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vbar-fill,
   .gbar-bar,
