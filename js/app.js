@@ -20,7 +20,7 @@ import {
   renderMainDishBarChart,
   renderAddonChart,
   renderEggDonutChart
-} from './charts.js?v=20261226a';
+} from './charts.js?v=20261226c';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -2923,9 +2923,9 @@ function renderAll(isSilentPoll = false) {
   if (state.activeView === 'bills' && !isSilentPoll) {
     loadCaMauWeather(document.getElementById('billsWeatherCard'));
   }
-  if (state.activeView === 'analytics') {
+  if (state.activeView === 'analytics' && !isSilentPoll) {
     const anView = document.getElementById('view-analytics');
-    if (anView) anView.classList.toggle('no-chart-anim', isSilentPoll);
+    if (anView) anView.classList.remove('no-chart-anim');
     renderAnalytics();
   }
   if (state.activeView === 'logs') renderLogs();

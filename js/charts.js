@@ -108,11 +108,13 @@ export function renderTrendChart(container, { range, rangeBills, rangeMarket, fo
       container.querySelectorAll('[data-trend-hour]').forEach((btn) => {
         btn.addEventListener('click', () => {
           selectedHour = Number(btn.dataset.trendHour);
+          container.classList.add('no-chart-anim');
           draw();
         });
       });
     };
 
+    container.classList.remove('no-chart-anim');
     draw();
     return;
   }
@@ -188,11 +190,13 @@ export function renderTrendChart(container, { range, rangeBills, rangeMarket, fo
     container.querySelectorAll('[data-trend-date]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedDate = btn.dataset.trendDate;
+        container.classList.add('no-chart-anim');
         drawDays();
       });
     });
   };
 
+  container.classList.remove('no-chart-anim');
   drawDays();
 }
 
@@ -269,6 +273,7 @@ export function renderMainDishBarChart(container, mainList, { mode = 'qty', onMo
         curMode = btn.dataset.dishMode;
         selectedIdx = 0;
         if (onModeChange) onModeChange(curMode);
+        container.classList.remove('no-chart-anim');
         draw();
       });
     });
@@ -276,11 +281,13 @@ export function renderMainDishBarChart(container, mainList, { mode = 'qty', onMo
     container.querySelectorAll('[data-dish-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedIdx = Number(btn.dataset.dishIdx) || 0;
+        container.classList.add('no-chart-anim');
         draw();
       });
     });
   };
 
+  container.classList.remove('no-chart-anim');
   draw();
 }
 
