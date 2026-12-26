@@ -42,7 +42,13 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-24 — Siết chặt phiên làm việc Nhân viên (tối đa 6 tiếng · 06:00–12:00 · Bắt buộc "Vào Ca" mỗi ngày)
+### 2026-12-26 — Nâng cấp trọn bộ 4 biểu đồ thống kê tương tác (`js/charts.js`, `css/charts.css`, `index.html`, `js/app.js`)
+- **1. Biểu đồ Khung giờ cao điểm / Doanh thu & Chi phí theo ngày (`#statTrendChart`):** Tự động hiện **khung giờ cao điểm (`06h–12h`)** khi chọn *Hôm nay / Hôm qua* và **cột ghép Doanh thu vs Chi phí theo ngày** khi chọn *7 ngày / Tất cả*; chạm cột nào hiện thẻ chi tiết ngay phía trên.
+- **2. Biểu đồ Cột đứng Món chính (`#statItemsBreakdown`):** Cột xếp từ cao xuống thấp kèm nút gạt **`Số phần` ↔ `Doanh thu`** và thẻ chi tiết tỷ trọng % khi chạm từng món.
+- **3. Biểu đồ Cột ngang Gọi thêm & Nước uống (`#statAddonsBreakdown`):** Phân màu **Cam** (Gọi thêm) & **Xanh dương** (Nước uống), tự gom toàn bộ món `0 phần` vào 1 dòng gọn ở đáy (`.hbar-zero-group`).
+- **4. Biểu đồ Vòng tròn Donut Độ chín trứng (`#statEggBreakdown`):** Cung tròn 2 màu **Cam `Ốp la`** vs **Xanh `Chín`** kèm tổng số chảo chính đậm ở tâm vòng tròn.
+
+### 2026-12-24 (`8737bf4`) — Siết chặt phiên làm việc Nhân viên (tối đa 6 tiếng · 06:00–12:00 · Bắt buộc "Vào Ca" mỗi ngày)
 - Giới hạn phiên làm việc tài khoản Nhân viên **tối đa 6 tiếng** (`STAFF_MAX_SESSION_MS`) trong đúng khung giờ **`06:00 – 12:00`** (`js/app.js`).
 - **Sau 12:00 tuyệt đối không thể thao tác:** Tự động đóng các hộp thoại đang mở, tự động Checkout và khóa màn hình yêu cầu đăng nhập lại vào ngày hôm sau lúc `06:00`; bổ sung chốt chặn `assertStaffShiftActive()` trên mọi thao tác (chọn món, gửi đơn, mở bàn, xóa đơn, thanh toán) và kiểm tra ngay khi mở lại màn hình điện thoại (`visibilitychange` / `focus`).
 - **Bắt buộc nhấn nút "Vào Ca" mỗi ngày mới:** Khi sang ngày mới (`shift.date !== today`), hệ thống tự hủy phiên hôm trước và yêu cầu nhân viên bấm **`Vào Ca`** lại.

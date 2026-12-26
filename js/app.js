@@ -15,6 +15,12 @@ import { createExpandingSideRail } from './u040-rail.js';
 import { createHeaderBreadcrumb } from './u415-breadcrumb.js';
 import { formatSolarLunarVN } from './lunar.js';
 import { loadCaMauWeather } from './weather.js?v=20261223e';
+import {
+  renderTrendChart,
+  renderMainDishBarChart,
+  renderAddonChart,
+  renderEggDonutChart
+} from './charts.js?v=20261226a';
 
 /* ============================================================================
  * APPLICATION STATE
@@ -25,6 +31,7 @@ const state = {
   today: getTodayStr(0),
   marketDate: getTodayStr(0),
   statsRange: 'today',
+  mainChartMode: 'qty',
   billFilter: 'all',
   menu: [],
   config: {},
@@ -2652,67 +2659,39 @@ function renderAnalytics() {
   const mainList = allStats.filter((i) => i.category === 'main').sort(sortByQtyDesc);
   const addonList = allStats.filter((i) => i.category !== 'main').sort(sortByQtyDesc);
 
-  const renderStatRows = (arr, isAddonTable) => {
-    const maxQ = Math.max(1, ...arr.map((i) => i.qty));
-    return arr
-      .map((it, idx) => {
-        const w = Math.round((it.qty / maxQ) * 100);
-        const rank = `<span style="display:inline-block;min-width:22px;font-size:0.74rem;font-weight:800;color:var(--text-tertiary);">#${idx + 1}</span>`;
-        return `
-          <div class="stat-item-row">
-            <div class="stat-item-head">
-              <span class="stat-item-name">${rank}${escapeHtml(it.name)}</span>
-              <div class="stat-item-nums">
-                <span class="stat-item-qty" style="font-size:0.92rem;font-weight:800;">${it.qty} phần</span>
-                <span class="stat-item-rev">${formatMoney(it.rev)}</span>
-              </div>
-            </div>
-            <div class="stat-bar-track"><div class="stat-bar-fill ${isAddonTable ? 'addon' : ''}" style="width:${w}%"></div></div>
-          </div>
-        `;
-      })
-      .join('');
-  };
+  // 1. Trend Chart (Peak Hours for Today/Yesterday, Daily Rev vs Cost for 7d/All)
+  renderTrendChart(document.getElementById('statTrendChart'), {
+    range: state.statsRange,
+    rangeBills,
+    rangeMarket,
+    formatMoney
+  });
 
+  // 2. Main Dishes Vertical Bar Chart (Qty <-> Revenue toggle)
   const mainQtyTotal = mainList.reduce((s, i) => s + i.qty, 0);
   const mainRevTotal = mainList.reduce((s, i) => s + i.rev, 0);
   const mainSubEl = document.getElementById('statMainSummary');
-  if (mainSubEl) mainSubEl.textContent = `${mainQtyTotal} phần · ${formatMoney(mainRevTotal)} · Nhiều → ít`;
-  document.getElementById('statItemsBreakdown').innerHTML = renderStatRows(mainList, false);
+  if (mainSubEl) mainSubEl.textContent = `${mainQtyTotal} phần · ${formatMoney(mainRevTotal)}`;
+  renderMainDishBarChart(document.getElementById('statItemsBreakdown'), mainList, {
+    mode: state.mainChartMode,
+    onModeChange: (m) => { state.mainChartMode = m; },
+    formatMoney
+  });
 
+  // 3. Add-ons & Drinks Horizontal Ranked Bar Chart (auto-group 0-qty items)
   const addonQtyTotal = addonList.reduce((s, i) => s + i.qty, 0);
   const addonRevTotal = addonList.reduce((s, i) => s + i.rev, 0);
   const addonSubEl = document.getElementById('statAddonsSummary');
-  if (addonSubEl) addonSubEl.textContent = `${addonQtyTotal} phần · ${formatMoney(addonRevTotal)} · Nhiều → ít`;
-  const addonEl = document.getElementById('statAddonsBreakdown');
-  if (addonEl) addonEl.innerHTML = renderStatRows(addonList, true);
+  if (addonSubEl) addonSubEl.textContent = `${addonQtyTotal} phần · ${formatMoney(addonRevTotal)}`;
+  renderAddonChart(document.getElementById('statAddonsBreakdown'), addonList, { formatMoney });
 
-  const totalEggs = eggOpla + eggChin;
-  const oplaPct = totalEggs ? Math.round((eggOpla / totalEggs) * 100) : 0;
-  const chinPct = totalEggs ? 100 - oplaPct : 0;
-
-  document.getElementById('statEggBreakdown').innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div class="stat-item-row">
-        <div class="stat-item-head">
-          <span class="stat-item-name" style="display:flex;align-items:center;gap:6px;"><span class="egg-dot opla"></span>Trứng Ốp la</span>
-          <span class="mono" style="font-weight:700;">${eggOpla} chảo (${oplaPct}%)</span>
-        </div>
-        <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${oplaPct}%;background:#ef986d;"></div></div>
-      </div>
-      <div class="stat-item-row">
-        <div class="stat-item-head">
-          <span class="stat-item-name" style="display:flex;align-items:center;gap:6px;"><span class="egg-dot chinky"></span>Trứng Chín</span>
-          <span class="mono" style="font-weight:700;">${eggChin} chảo (${chinPct}%)</span>
-        </div>
-        <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${chinPct}%;background:#4263ec;"></div></div>
-      </div>
-      <div class="form-grid-2" style="margin-top:4px;">
-        <div class="waterfall-box"><span class="waterfall-label">Tổng chảo chính bán</span><span class="waterfall-val" style="font-size:1.05rem;">${totalEggs} chảo</span></div>
-        <div class="waterfall-box"><span class="waterfall-label">Chi đi chợ trong kỳ</span><span class="waterfall-val" style="font-size:1.05rem;">${formatMoney(marketCost)}</span></div>
-      </div>
-    </div>
-  `;
+  // 4. Egg Doneness Donut Chart + Period Summary
+  renderEggDonutChart(document.getElementById('statEggBreakdown'), {
+    eggOpla,
+    eggChin,
+    marketCost,
+    formatMoney
+  });
 
   // Client Desk Right-Column Activity Timeline
   document.getElementById('timelineTodayTag').textContent = formatDateVN(state.today);

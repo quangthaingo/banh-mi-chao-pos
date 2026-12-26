@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/u040-rail.css" />
   <link rel="stylesheet" href="css/u415-breadcrumb.css" />
   <link rel="stylesheet" href="css/weather.css?v=20261223e" />
+  <link rel="stylesheet" href="css/charts.css?v=20261226a" />
 </head>
 <body class="role-user">
   <div class="app-layout ux u040" id="appShell">
@@ -420,12 +421,22 @@
               </div>
 
               <!-- Itemized Sales Breakdown: Món chính (Chảo) -->
+              <!-- Trend Chart: Peak Hours (1d) / Daily Rev vs Cost (7d/All) -->
+              <div class="card card-padded">
+                <div class="section-header">
+                  <h3 class="section-title" id="statTrendTitle">Biểu đồ khung giờ cao điểm</h3>
+                  <span class="section-caption" id="statTrendSub">Theo giờ</span>
+                </div>
+                <div id="statTrendChart"></div>
+              </div>
+
+              <!-- Main Dish Vertical Bar Chart -->
               <div class="card card-padded">
                 <div class="section-header">
                   <h3 class="section-title">Số lượng từng món đã bán</h3>
                   <span class="section-caption" id="statMainSummary">Món chính · Nhiều → ít</span>
                 </div>
-                <div class="stat-item-list" id="statItemsBreakdown"></div>
+                <div id="statItemsBreakdown"></div>
               </div>
 
               <!-- Separate Breakdown: Gọi thêm & Nước uống -->
@@ -899,6 +910,6 @@
   <!-- ==================== HIDDEN PRINT RECEIPT AREA ==================== -->
   <div id="printReceiptArea"></div>
 
-  <script type="module" src="js/app.js?v=20261224c"></script>
+  <script type="module" src="js/app.js?v=20261226a"></script>
 </body>
 </html>
