@@ -147,14 +147,14 @@ export function createBillKanban(rootEl) {
     const nowMs = Date.now();
 
     const list = bills || [];
-    // Đang phục vụ: sắp cố định cũ -> mới theo số thứ tự (1, 2, 3, 4...)
+    // Đang phục vụ: sắp mới nhất -> cũ nhất (đơn vừa lên nằm trên cùng)
     const unpaidSorted = list
       .filter((b) => b.paymentStatus !== 'paid')
       .sort((a, b) => {
         const qa = Number(a.queueNo) || 0;
         const qb = Number(b.queueNo) || 0;
-        if (qa !== qb) return qa - qb;
-        return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+        if (qb !== qa) return qb - qa;
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
       });
 
     // Đã thanh toán: sắp mới -> cũ (đơn vừa thanh toán lên trên cùng)

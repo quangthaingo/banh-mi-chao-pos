@@ -42,7 +42,10 @@ Vì nhân viên và chủ quán chủ yếu thao tác trên **điện thoại (`
 
 ## 3. Nhật ký điều chỉnh giao diện & tính năng (Changelog)
 
-### 2026-12-26 — Sửa lỗi Dashboard / Biểu đồ tự reload hiệu ứng động mỗi 5 giây (`js/app.js`, `css/charts.css`)
+### 2026-12-26 — Sắp xếp thẻ "Đang phục vụ" theo thứ tự mới nhất → cũ nhất (`js/u255-kanban.js`, `index.html`)
+- Đổi thứ tự hiển thị cột **`Đang phục vụ`** sang **mới nhất → cũ nhất** (đơn vừa lên có số bill cao nhất luôn hiển thị ngay trên cùng, đồng bộ với cột **`Đã thanh toán`**).
+
+### 2026-12-26 (`1cc6437`) — Sửa lỗi Dashboard / Biểu đồ tự reload hiệu ứng động mỗi 5 giây (`js/app.js`, `css/charts.css`)
 - Bổ sung cơ chế so sánh dấu vân tay dữ liệu (`lastSyncFingerprint`) trong `loadData(true)`: khi đồng bộ nền mỗi 5 giây không có dữ liệu mới thay đổi từ Google Sheets, hệ thống **bỏ qua không vẽ lại DOM (`renderAll`)**, giúp Dashboard và 4 biểu đồ đứng yên mượt mà, không giật hay mất cột đang chọn.
 - Khi có dữ liệu mới về trong lúc đồng bộ nền, tự gắn `.no-chart-anim` lên `#view-analytics` để cập nhật số liệu êm ái không chạy lại hiệu ứng mọc cột từ `0`.
 
